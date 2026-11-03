@@ -1,0 +1,25 @@
+# Local PostgreSQL for TutorDesk.
+# On first start, every .sql file in db/migrations runs automatically.
+services:
+  db:
+    image: postgres:16
+    container_name: tutordesk-db
+    environment:
+      POSTGRES_DB: tutordesk_dev
+      POSTGRES_USER: tutordesk
+      POSTGRES_PASSWORD: tutordesk_dev_pw   # local dev only
+      TZ: Asia/Beirut
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+      - ./db/tests:/tests:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutordesk -d tutordesk_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db_data:
