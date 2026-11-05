@@ -1,0 +1,33 @@
+{% extends 'auth_base.html' %}{% import '_ui.html' as ui %}{% block title %}Families · TutorDesk{% endblock %}
+{% block content %}{% set can_edit = g.staff.access_role == 'owner_manager' %}{% set can_bill = g.staff.access_role in ['owner_manager','billing_staff'] %}
+{% set languages = {'en':'English','fr':'French','ar':'Arabic'} %}
+<header class="page-head"><div><h1>Families</h1><p>{{ families|length }} families · {{ g.staff.center_name }}</p></div></header>
+<div data-filter-scope>
+<div class="tools"><div class="search">{{ ui.icon('search') }}<input type="search" placeholder="Search parent, student, phone or class" aria-label="Search families" data-filter-search></div>
+<label class="check"><input type="checkbox" data-filter-toggle>Missing details only</label></div>
+<section class="card" data-filter-list>
+{% for family in families %}{% set missing_contact = not family.phone and not family.email %}
+<article class="family" data-filter-item data-filter-flag="{{ '1' if missing_contact or not family.preferred_language else '0' }}">
+  <div><div class="family-name" dir="auto">{{ family.parent_name }}</div>
+    <div class="family-contact">{% if family.phone %}<span dir="ltr">{{ family.phone }}</span>{% endif %}{% if family.phone and family.email %} · {% endif %}{{ family.email or '' }}</div>
+    <div class="flag-row">{% if family.preferred_language %}<small class="muted">{{ languages[family.preferred_language] }}</small>{% else %}<span class="badge warn">Language missing</span>{% endif %}{% if missing_contact %}<span class="badge warn">Contact missing</span>{% endif %}</div></div>
+  <div>{% for kid in family.students %}<div class="kid"><b dir="auto">{{ kid.first_name }} {{ kid.last_name }}</b>{% if kid.classes %}<small dir="auto">{{ kid.classes|join(', ') }}</small>{% else %}<small>No current class</small>{% endif %}
+    {% if can_edit %}<button type="button" class="link-button" style="color:var(--brand-deep)" data-edit="student-dialog" data-url="/api/students/{{ kid.id }}" data-values='{{ {"first_name":kid.get("first_name"),"last_name":kid.get("last_name")}|tojson }}' aria-label="Edit {{ kid.first_name }} {{ kid.last_name }}">Edit</button>{% endif %}</div>
+  {% else %}<small class="muted">No students linked</small>{% endfor %}</div>
+  <div class="row-actions">{% if can_bill %}<a class="button ghost small" href="{{ url_for('center.family_billing',identity=family.id) }}">Billing</a>{% endif %}
+  {% if can_edit %}<button type="button" class="button ghost small" data-edit="family-dialog" data-url="/api/families/{{ family.id }}" data-values='{{ {"parent_name":family.get("parent_name"),"phone":family.get("phone"),"email":family.get("email"),"preferred_language":family.get("preferred_language")}|tojson }}'>Edit family</button>{% endif %}</div>
+</article>{% endfor %}
+<p class="empty" data-filter-none {% if families %}hidden{% endif %}>No families found.</p>
+</section></div>
+{% if can_edit %}
+<dialog id="family-dialog"><form><h2>Edit family</h2><p class="error" data-error role="alert" hidden></p>
+<div class="field"><label for="f-parent">Parent name</label><input id="f-parent" name="parent_name" dir="auto" maxlength="200" required></div>
+<div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" maxlength="254" data-nullable></div>
+<div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" maxlength="254" data-nullable></div>
+<div class="field"><label for="f-language">Preferred language</label><select id="f-language" name="preferred_language"><option value="">Not provided</option><option value="en">English</option><option value="fr">French</option><option value="ar">Arabic</option></select></div>
+<div class="actions"><button class="button" type="submit">Save family</button><button class="button ghost" type="button" data-close>Cancel</button></div></form></dialog>
+<dialog id="student-dialog"><form><h2>Edit student</h2><p class="error" data-error role="alert" hidden></p>
+<div class="field"><label for="s-first">First name</label><input id="s-first" name="first_name" dir="auto" maxlength="200" required></div>
+<div class="field"><label for="s-last">Last name</label><input id="s-last" name="last_name" dir="auto" maxlength="200" required></div>
+<div class="actions"><button class="button" type="submit">Save student</button><button class="button ghost" type="button" data-close>Cancel</button></div></form></dialog>
+{% endif %}{% endblock %}

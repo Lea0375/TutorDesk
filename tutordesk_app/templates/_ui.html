@@ -1,0 +1,25 @@
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{% if name == 'home' %}<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/>{% elif name == 'calendar' %}<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>{% elif name == 'enroll' %}<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.6-3.8 3.1-5.7 6.5-5.7 1.5 0 2.8.4 3.9 1.1M18 14v6M15 17h6"/>{% elif name == 'families' %}<circle cx="8.5" cy="8.5" r="3"/><circle cx="16.5" cy="10" r="2.3"/><path d="M3 19.5c.5-3.3 2.6-5 5.5-5s5 1.7 5.5 5M15.5 14.8c2.8-.4 5 1 5.5 4.2"/>{% elif name == 'billing' %}<rect x="3.5" y="6.5" width="17" height="12.5" rx="2"/><path d="M3.5 10.5h17M7 15h3.5"/>{% elif name == 'staff' %}<path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>{% elif name == 'search' %}<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>{% endif %}</svg>{% endmacro %}
+
+{# Grouped for reading; data-exact keeps the unrounded figure in the page. #}
+{% macro amount(value, currency) %}<span data-exact="{{ value|money(currency) }}">{{ value|money_group(currency) }}</span>{% endmacro %}
+
+{% macro session_state(item) %}
+{% if item.state == 'cancelled' %}<span class="badge quiet">Cancelled</span>
+{% elif item.state == 'held' %}<span class="badge quiet">Held</span>
+{% elif item.state == 'full' %}<span class="badge bad">Full</span>
+{% elif item.state == 'low' %}<span class="badge warn">{{ item.available_places }} left</span>
+{% else %}<span class="badge good">{{ item.available_places }} open</span>{% endif %}
+{% endmacro %}
+
+{% macro session_row(item, edit=false) %}
+<li class="session{% if item.status == 'cancelled' %} is-off{% endif %}" data-filter-item data-filter-flag="{{ '1' if item.state in ('open','low') else '0' }}">
+  <time datetime="{{ item.local.isoformat() }}">{{ item.local.strftime('%H:%M') }}</time>
+  <span class="class-name" dir="auto">{{ item.class_name }}</span>
+  <span class="meter-wrap">{% if item.capacity %}<small>{{ item.booked }} of {{ item.capacity }} booked</small>
+    <span class="meter" style="display:block"><i style="width:{{ item.fill }}%"></i></span>{% endif %}</span>
+  <span class="status">{{ session_state(item) }}</span>
+  {% if edit %}<span class="session-edit"><button type="button" class="button ghost small" data-edit="capacity-dialog"
+    data-url="/api/classes/{{ item.class_id }}" data-title="{{ item.class_name }}"
+    data-values='{{ {"max_enrollment": item.capacity}|tojson }}'>Capacity</button></span>{% endif %}
+</li>
+{% endmacro %}

@@ -1,0 +1,8 @@
+{% extends 'auth_base.html' %}
+{% block page %}<div class="gate">
+  <section class="gate-side"><span class="logo">TutorDesk</span>
+    <div><h1>A clearer day at your tutoring center.</h1>
+    <p>Classes, enrollment and family balances in one workspace for your front desk.</p></div><span></span></section>
+  <section class="gate-main"><div class="gate-panel"><h2>Staff workspace</h2><p class="lead">Accounts are created by your center's Owner or Manager.</p>
+    <a class="button" href="{{ url_for('auth.login') }}">Sign in to your center</a></div></section>
+</div>{% endblock %}

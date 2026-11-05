@@ -1,0 +1,11 @@
+{% extends 'auth_base.html' %}{% block title %}Enrollment saved · TutorDesk{% endblock %}
+{% block content %}<header class="page-head"><div><h1>Enrollment saved</h1><p>{{ g.staff.center_name }}</p></div></header>
+<section class="card receipt"><span class="badge good">Confirmed</span>
+<dl><dt>Student</dt><dd dir="auto">{{ item.first_name }} {{ item.last_name }}</dd>
+<dt>Parent</dt><dd><span dir="auto">{{ item.parent_name }}</span> · {{ item.phone or item.email }}</dd>
+<dt>Class</dt><dd dir="auto">{{ item.class_name }}</dd>
+<dt>Schedule</dt><dd>{{ day_names[item.weekday] }}s {{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</dd>
+<dt>Starts</dt><dd>{{ item.enrolled_on|nice_date }}</dd>
+<dt>Agreed tuition</dt><dd>{{ item.tuition_amount|money_group(item.tuition_currency) }} {{ item.tuition_currency }}</dd>
+<dt>Reference</dt><dd><small>{{ item.id }}</small></dd></dl>
+<div class="actions no-print"><a class="button" href="{{ url_for('center.enrollment') }}">Enroll another</a><a class="button ghost" href="{{ url_for('center.classes') }}">View updated availability</a><button class="button ghost" type="button" data-print>Print</button></div></section>{% endblock %}

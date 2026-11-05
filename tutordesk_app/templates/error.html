@@ -1,0 +1,5 @@
+{% extends 'auth_base.html' %}{% block title %}TutorDesk{% endblock %}
+{% block content %}{% set messages = {403:('Not available for your sign-in','Your role does not include this page, or the form expired. Go back and try again.'),404:('Not found','The requested page is not available.'),503:('TutorDesk is temporarily unavailable','The center records could not be reached. Nothing was changed. Try again shortly.')} %}
+{% set message = messages.get(code,('That request could not be completed','Go back, check the details and try again.')) %}
+<section class="card" style="max-width:560px"><h1 style="font:600 26px var(--serif);margin-bottom:6px">{{ message[0] }}</h1><p class="muted">{{ message[1] }}</p>
+<div class="actions"><a class="button ghost" href="{{ url_for('auth.workspace') if g.staff else url_for('auth.login') }}">{{ 'Back to today' if g.staff else 'Go to sign-in' }}</a></div></section>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'auth_base.html' %}{% block title %}Staff · TutorDesk{% endblock %}
+{% block content %}<header class="page-head"><div><h1>Staff</h1><p>{{ g.staff.center_name }}</p></div></header>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="columns"><section class="card"><div class="card-head"><h2>Assigned roles</h2></div><div class="scroll"><table><thead><tr><th>Staff member</th><th>Sign-in username</th><th>Role</th></tr></thead><tbody>
+{% for person in people %}<tr><td><span dir="auto">{{ person.full_name }}</span><br><small class="muted">{{ person.email }}{% if not person.is_active %} · Inactive{% endif %}</small></td>
+<td>{{ person.login_name or 'Not provisioned' }}</td><td><form method="post" class="inline-role">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign">
+<input type="hidden" name="staff_id" value="{{ person.id }}"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
+<select name="access_role" aria-label="Role for {{ person.full_name }}" required>
+{% if not person.access_role %}<option value="">Choose role</option>{% endif %}
+{% for code,label in role_labels.items() %}<option value="{{ code }}" {% if person.access_role == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select><button class="button ghost small">Save role</button></form></td></tr>{% endfor %}</tbody></table></div>
+<p class="muted" style="margin-top:12px;font-size:13px">Changing a role signs that person out. Their next sign-in uses the new role.</p></section>
+<section class="card"><h2 style="margin-bottom:14px">Add staff account</h2><form method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+<input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
+<div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" dir="auto" maxlength="200" required></div>
+<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="254" required></div>
+<div class="field"><label for="username">Unique sign-in username</label><input id="username" name="username" autocomplete="off" minlength="3" maxlength="128" required></div>
+<div class="field"><label for="password">Initial password (12–256 characters)</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></div>
+<div class="field"><label for="access_role">Role</label><select id="access_role" name="access_role" required><option value="" selected>Choose role</option>{% for code,label in role_labels.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></div>
+<button class="button">Create staff account</button></form></section></div>{% endblock %}
