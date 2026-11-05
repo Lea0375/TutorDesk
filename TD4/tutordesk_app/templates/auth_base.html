@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}TutorDesk{% endblock %}</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#f7f5fc;color:#292238;margin:0}main{max-width:1000px;margin:40px auto;padding:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand,a{color:#71509d}h1{font-size:34px}
+.card{background:white;border:1px solid #e1d9ed;border-radius:14px;padding:24px;margin:22px 0}.narrow{max-width:440px;margin:30px auto}
+label{display:block;font-weight:600;margin:16px 0 6px}input,select,button{font:inherit;padding:10px;box-sizing:border-box}input,select{width:100%;max-width:100%}
+button{background:#71509d;color:white;border:0;border-radius:6px;cursor:pointer;margin-top:18px}.inline{display:inline} .inline button{margin:0}
+.error{background:#ffe9e9;color:#8c1717;padding:14px;border-radius:6px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #eee}
+.scroll{overflow:auto}.muted{color:#6b6476}small{font-size:13px}
+</style></head><body><main><header><strong class="brand">TutorDesk</strong>
+{% if g.staff %}<nav><a href="{{ url_for('auth.workspace') }}">Workspace</a>
+{% if g.staff.access_role == 'owner_manager' %} · <a href="{{ url_for('auth.staff') }}">Staff</a>{% endif %}
+ · <form class="inline" action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Sign out</button></form></nav>{% endif %}
+</header>{% block content %}{% endblock %}</main></body></html>

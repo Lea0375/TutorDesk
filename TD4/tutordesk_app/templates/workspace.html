@@ -1,0 +1,6 @@
+{% extends 'auth_base.html' %}{% block content %}
+<h1>{{ g.staff.center_name }}</h1><section class="card"><h2>Welcome, {{ g.staff.full_name }}</h2>
+<p>You are signed in as <strong>{{ role_labels[g.staff.access_role] }}</strong>.</p>
+<p class="muted">This is your center workspace.</p>
+{% if g.staff.access_role == 'owner_manager' %}<a href="{{ url_for('auth.staff') }}">Manage staff accounts and roles</a>{% endif %}
+</section>{% endblock %}
