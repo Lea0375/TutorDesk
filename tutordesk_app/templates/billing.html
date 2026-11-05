@@ -1,0 +1,15 @@
+{% extends 'auth_base.html' %}{% import '_ui.html' as ui %}{% block title %}Billing · TutorDesk{% endblock %}
+{% macro cell(value,currency,alert=false) %}<td class="num{% if value == 0 %} zero{% elif alert %} overdue-amount{% endif %}">{{ ui.amount(value,currency) }}</td>{% endmacro %}
+{% block content %}<header class="page-head"><div><h1>Billing</h1><p>{{ g.staff.center_name }} · USD and LBP are tracked separately, never converted.</p></div></header>
+<section class="figures" aria-label="Center totals">
+<div class="figure"><b>{{ ui.amount(totals.usd_remaining,'USD') }}</b><span>USD remaining</span></div>
+<div class="figure{% if totals.usd_overdue %} alert{% endif %}"><b>{{ ui.amount(totals.usd_overdue,'USD') }}</b><span>USD overdue</span></div>
+<div class="figure"><b>{{ ui.amount(totals.lbp_remaining,'LBP') }}</b><span>LBP remaining</span></div>
+<div class="figure{% if totals.lbp_overdue %} alert{% endif %}"><b>{{ ui.amount(totals.lbp_overdue,'LBP') }}</b><span>LBP overdue</span></div></section>
+<section class="card" data-filter-scope><div class="card-head"><h2>Family balances</h2></div>
+<div class="tools"><div class="search">{{ ui.icon('search') }}<input type="search" placeholder="Search families" aria-label="Search families" data-filter-search></div>
+<label class="check"><input type="checkbox" data-filter-toggle>Overdue only</label></div>
+<div class="scroll"><table><thead><tr><th>Family</th><th class="num">USD remaining</th><th class="num">USD overdue</th><th class="num">LBP remaining</th><th class="num">LBP overdue</th></tr></thead><tbody data-filter-list>
+{% for family in families %}<tr data-filter-item data-filter-flag="{{ '1' if family.usd_overdue or family.lbp_overdue else '0' }}"><td><a dir="auto" href="{{ url_for('center.family_billing',identity=family.id) }}">{{ family.parent_name }}</a></td>
+{{ cell(family.usd_remaining,'USD') }}{{ cell(family.usd_overdue,'USD',true) }}{{ cell(family.lbp_remaining,'LBP') }}{{ cell(family.lbp_overdue,'LBP',true) }}</tr>{% endfor %}</tbody></table></div>
+<p class="empty" data-filter-none {% if families %}hidden{% endif %}>No families found.</p></section>{% endblock %}

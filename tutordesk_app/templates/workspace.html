@@ -1,0 +1,31 @@
+{% extends 'auth_base.html' %}{% import '_ui.html' as ui %}{% block title %}Today · TutorDesk{% endblock %}
+{% block content %}{% set role = g.staff.access_role %}
+<header class="page-head"><div><h1>{{ g.staff.center_name }}</h1>
+<p>Welcome, {{ g.staff.full_name }}. You are signed in as {{ role_labels[role] }}.</p></div>
+{% if role in ['owner_manager','attendance_staff'] %}<a class="button" href="{{ url_for('center.enrollment') }}">{{ ui.icon('enroll') }}Enroll a student</a>{% endif %}</header>
+{% if not summary %}<section class="card"><h2>Today's figures are unavailable</h2><p class="muted">TutorDesk could not reach the center's records. Try again shortly.</p></section>
+{% else %}
+<section class="figures" aria-label="Center at a glance">
+  <div class="figure"><b>{{ summary.today|length }}</b><span>sessions today</span></div>
+  <div class="figure"><b>{{ summary.today_open }}</b><span>open places today</span></div>
+  <div class="figure"><b>{{ summary.students }}</b><span>students in {{ summary.families }} families</span></div>
+  {% if summary.billing %}<div class="figure{% if summary.billing.overdue_count %} alert{% endif %}"><b>{{ summary.billing.overdue_count }}</b><span>families overdue</span></div>{% endif %}
+</section>
+<div class="{{ 'columns' if summary.billing else 'stack' }}">
+  <div class="stack">
+    <section class="card"><div class="card-head"><h2>Today's sessions</h2><a href="{{ url_for('center.classes') }}">All classes</a></div>
+      {% if summary.today %}<ul class="sessions">{% for item in summary.today %}{{ ui.session_row(item) }}{% endfor %}</ul>
+      {% else %}<p class="empty">No sessions are scheduled today.</p>{% endif %}</section>
+    {% if summary.upcoming %}<section class="card"><div class="card-head"><h2>Coming up</h2></div>
+      <ul class="sessions">{% for item in summary.upcoming %}<li class="session"><time>{{ item.local.strftime('%a') }}</time><span class="class-name" dir="auto">{{ item.class_name }}</span><span class="meter-wrap"><small>{{ item.local.strftime('%d %b, %H:%M') }}</small></span><span class="status">{{ ui.session_state(item) }}</span></li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  {% if summary.billing %}<section class="card"><div class="card-head"><h2>Balances</h2><a href="{{ url_for('center.billing') }}">Billing</a></div>
+    <table><thead><tr><th><span class="skip">Currency</span></th><th class="num">Remaining</th><th class="num">Overdue</th></tr></thead><tbody>
+      <tr><td class="currency">USD</td><td class="num">{{ ui.amount(summary.billing.usd_remaining,'USD') }}</td><td class="num">{{ ui.amount(summary.billing.usd_overdue,'USD') }}</td></tr>
+      <tr><td class="currency">LBP</td><td class="num">{{ ui.amount(summary.billing.lbp_remaining,'LBP') }}</td><td class="num">{{ ui.amount(summary.billing.lbp_overdue,'LBP') }}</td></tr>
+    </tbody></table>
+    {% if summary.billing.overdue %}<h3 class="section-title" style="margin:18px 0 6px;font-size:14px">Overdue families</h3>
+    <ul style="list-style:none;margin:0;padding:0">{% for family in summary.billing.overdue %}<li style="padding:3px 0"><a dir="auto" href="{{ url_for('center.family_billing',identity=family.id) }}">{{ family.parent_name }}</a></li>{% endfor %}</ul>{% if summary.billing.overdue_count > summary.billing.overdue|length %}<p class="muted" style="font-size:13px;margin-top:4px">and {{ summary.billing.overdue_count - summary.billing.overdue|length }} more in <a href="{{ url_for('center.billing') }}">Billing</a></p>{% endif %}{% endif %}
+  </section>{% endif %}
+</div>
+{% endif %}{% endblock %}

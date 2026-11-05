@@ -1,0 +1,37 @@
+{% import '_ui.html' as ui %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% if g.staff %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+<title>{% block title %}TutorDesk{% endblock %}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{ url_for('static', filename='tutordesk.css') }}">
+<script src="{{ url_for('static', filename='tutordesk.js') }}" defer></script>
+</head><body>
+{% block page %}
+{% if g.staff %}
+{% set here = request.endpoint %}
+{% set role = g.staff.access_role %}
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell">
+  <aside class="side">
+    <a class="logo" href="{{ url_for('auth.workspace') }}">TutorDesk<span class="center-name">{{ g.staff.center_name }}</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="{{ url_for('auth.workspace') }}" {% if here == 'auth.workspace' %}aria-current="page"{% endif %}>{{ ui.icon('home') }}Today</a>
+      <a href="{{ url_for('center.classes') }}" {% if here == 'center.classes' %}aria-current="page"{% endif %}>{{ ui.icon('calendar') }}Classes</a>
+      {% if role in ['owner_manager','attendance_staff'] %}<a href="{{ url_for('center.enrollment') }}" {% if here in ['center.enrollment','center.enrollment_receipt'] %}aria-current="page"{% endif %}>{{ ui.icon('enroll') }}Enrollment</a>{% endif %}
+      <a href="{{ url_for('center.families') }}" {% if here == 'center.families' %}aria-current="page"{% endif %}>{{ ui.icon('families') }}Families</a>
+      {% if role in ['owner_manager','billing_staff'] %}<a href="{{ url_for('center.billing') }}" {% if here in ['center.billing','center.family_billing'] %}aria-current="page"{% endif %}>{{ ui.icon('billing') }}Billing</a>{% endif %}
+      {% if role == 'owner_manager' %}<a href="{{ url_for('auth.staff') }}" {% if here == 'auth.staff' %}aria-current="page"{% endif %}>{{ ui.icon('staff') }}Staff</a>{% endif %}
+    </nav>
+    <div class="who">
+      <div><strong>{{ g.staff.full_name }}</strong><small>{{ role_labels[role] }}</small></div>
+      <form action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="link-button">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main" id="content">{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+<main class="main" id="content" style="margin:auto"><a class="logo" style="color:var(--brand-deep);padding:0 0 22px" href="{{ url_for('home') }}">TutorDesk</a>{{ self.content() }}</main>
+{% endif %}
+{% endblock %}
+</body></html>

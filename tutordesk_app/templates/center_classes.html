@@ -1,0 +1,21 @@
+{% extends 'auth_base.html' %}{% import '_ui.html' as ui %}{% block title %}Classes · TutorDesk{% endblock %}
+{% block content %}{% set can_edit = g.staff.access_role == 'owner_manager' %}
+<header class="page-head"><div><h1>Class sessions</h1><p>{{ g.staff.center_name }}</p></div>
+{% if g.staff.access_role in ['owner_manager','attendance_staff'] %}<a class="button" href="{{ url_for('center.enrollment') }}">{{ ui.icon('enroll') }}Enroll a student</a>{% endif %}</header>
+<div data-filter-scope>
+<div class="tools no-print"><div class="search">{{ ui.icon('search') }}<input type="search" placeholder="Search classes" aria-label="Search classes" data-filter-search></div>
+<label class="check"><input type="checkbox" data-filter-toggle>Open places only</label></div>
+<div data-filter-list>
+{% for group in upcoming %}<section class="day" data-filter-group><h2 class="day-title">{{ group.date|day_title }}{% if group.is_today %} <span class="today-tag">Today</span>{% endif %}</h2>
+<ul class="sessions">{% for item in group.sessions %}{{ ui.session_row(item,can_edit) }}{% endfor %}</ul></section>{% endfor %}
+{% if past %}<details class="past-toggle"><summary>Earlier sessions</summary>
+{% for group in past %}<section class="day" data-filter-group><h2 class="day-title">{{ group.date|day_title }}</h2><ul class="sessions">{% for item in group.sessions %}{{ ui.session_row(item) }}{% endfor %}</ul></section>{% endfor %}</details>{% endif %}
+</div>
+<p class="empty" data-filter-none {% if upcoming or past %}hidden{% endif %}>No sessions found.</p>
+</div>
+{% if can_edit %}<dialog id="capacity-dialog"><form><h2>Capacity · <span data-edit-title dir="auto"></span></h2>
+<p class="error" data-error role="alert" hidden></p>
+<div class="field"><label for="max_enrollment">Maximum students per session</label><input id="max_enrollment" name="max_enrollment" type="number" min="1" step="1" required></div>
+<p class="hint" style="margin:0">Applies to every session of this class. It cannot go below places already booked.</p>
+<div class="actions"><button class="button" type="submit">Save capacity</button><button class="button ghost" type="button" data-close>Cancel</button></div></form></dialog>{% endif %}
+{% endblock %}

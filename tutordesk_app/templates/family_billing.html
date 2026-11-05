@@ -1,0 +1,9 @@
+{% extends 'auth_base.html' %}{% import '_ui.html' as ui %}{% block title %}{{ family.parent_name }} · TutorDesk{% endblock %}
+{% block content %}<p style="margin-bottom:8px"><a href="{{ url_for('center.billing') }}">← All family balances</a></p>
+<header class="page-head"><div><h1 dir="auto">{{ family.parent_name }}</h1><p>{% if family.phone %}<span dir="ltr">{{ family.phone }}</span>{% endif %}{% if family.phone and family.email %} · {% endif %}{{ family.email or '' }}</p></div></header>
+<section class="card"><div class="card-head"><h2>Installments</h2></div><div class="scroll"><table><thead><tr><th>Due date</th><th>For</th><th>Status</th><th>Currency</th><th class="num">Amount</th><th class="num">Allocated</th><th class="num">Remaining</th></tr></thead><tbody>
+{% for item in installments %}<tr><td style="white-space:nowrap">{{ item.due_date|nice_date }}</td>
+<td><span dir="auto">{{ item.first_name }}</span><br><small class="muted" dir="auto">{{ item.class_name }}</small></td>
+<td>{% if item.is_overdue %}<span class="badge bad">Overdue</span>{% elif item.remaining == 0 %}<span class="badge good">Paid</span>{% elif item.allocated > 0 %}<span class="badge warn">Part paid</span>{% else %}<span class="badge quiet">Not yet due</span>{% endif %}</td>
+<td class="currency">{{ item.currency }}</td><td class="num">{{ ui.amount(item.amount,item.currency) }}</td><td class="num">{{ ui.amount(item.allocated,item.currency) }}</td><td class="num{% if item.is_overdue %} overdue-amount{% endif %}">{{ ui.amount(item.remaining,item.currency) }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No installments found.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
