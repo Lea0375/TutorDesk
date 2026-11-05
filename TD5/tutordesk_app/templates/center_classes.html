@@ -1,0 +1,5 @@
+{% extends 'auth_base.html' %}{% block content %}<h1>Class sessions</h1><p>{{ g.staff.center_name }}</p>
+<section class="card scroll"><table><thead><tr><th>Class</th><th>Session</th><th>Places</th></tr></thead><tbody>
+{% for item in sessions %}<tr><td>{{ item.class_name }}</td><td>{{ item.starts_at|center_time(item.timezone) }}</td><td>
+{% if item.status != 'scheduled' %}{{ item.status|title }}{% elif item.available_places <= 0 %}Full{% else %}{{ item.available_places }} available{% endif %}</td></tr>
+{% else %}<tr><td colspan="3">No sessions found.</td></tr>{% endfor %}</tbody></table></section>{% endblock %}

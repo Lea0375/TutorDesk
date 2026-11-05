@@ -1,0 +1,5 @@
+{% extends 'auth_base.html' %}{% block content %}<h1>Enrollment saved</h1><section class="card">
+<p><strong>{{ item.first_name }} {{ item.last_name }}</strong></p><p>{{ item.parent_name }} · {{ item.phone or item.email }}</p>
+<p>{{ item.class_name }} · {{ day_names[item.weekday] }} {{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</p>
+<p>Starts {{ item.enrolled_on }} · {{ item.tuition_amount|money(item.tuition_currency) }} {{ item.tuition_currency }}</p>
+<p class="muted">Reference: {{ item.id }}</p><a href="{{ url_for('center.classes') }}">View updated availability</a></section>{% endblock %}
