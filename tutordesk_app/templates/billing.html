@@ -1,0 +1,5 @@
+{% extends 'auth_base.html' %}{% block content %}<h1>Billing</h1><p>{{ g.staff.center_name }}</p>
+<section class="card scroll"><h2>Family balances</h2><table><thead><tr><th>Family</th><th>USD remaining</th><th>LBP remaining</th><th>USD overdue</th><th>LBP overdue</th></tr></thead><tbody>
+{% for family in families %}<tr><td><a href="{{ url_for('center.family_billing',identity=family.id) }}">{{ family.parent_name }}</a></td>
+<td>{{ family.usd_remaining|money('USD') }}</td><td>{{ family.lbp_remaining|money('LBP') }}</td><td>{{ family.usd_overdue|money('USD') }}</td><td>{{ family.lbp_overdue|money('LBP') }}</td></tr>
+{% else %}<tr><td colspan="5">No families found.</td></tr>{% endfor %}</tbody></table></section>{% endblock %}

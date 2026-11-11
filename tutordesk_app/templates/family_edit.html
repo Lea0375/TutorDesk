@@ -1,0 +1,22 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('family.edit_title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam"><p><a href="{{ url_for('center.family_profile', identity=family.id) }}">{{ family.parent_name }}</a></p>
+<h1>{{ t('family.edit_title') }}</h1>
+{% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+<section class="card"><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label for="parent_name">{{ t('family.parent_name') }}</label>
+<input id="parent_name" name="parent_name" value="{{ values.parent_name }}" maxlength="200" required>
+<fieldset><legend>{{ t('family.contact') }}</legend>
+<p class="hint">{{ t('family.contact_hint') }}</p>
+<label for="phone">{{ t('family.phone') }}</label>
+<input id="phone" name="phone" type="tel" class="ltr" dir="ltr" value="{{ values.phone }}" maxlength="32" autocomplete="tel">
+<label for="email">{{ t('family.email') }}</label>
+<input id="email" name="email" type="email" class="ltr" dir="ltr" value="{{ values.email }}" maxlength="254" autocomplete="email"></fieldset>
+<label for="preferred_language">{{ t('family.preferred_language') }}</label>
+<select id="preferred_language" name="preferred_language" aria-describedby="language_hint">
+<option value="" {% if not values.preferred_language %}selected{% endif %}>{{ t('family.language_not_set') }}</option>
+{% for code in languages %}<option value="{{ code }}" lang="{{ code }}" {% if values.preferred_language == code %}selected{% endif %}>{{ t('language.' ~ code) }}</option>{% endfor %}
+</select>
+<p class="hint" id="language_hint">{{ t('family.language_hint') }}</p>
+<div class="actions"><button>{{ t('family.save') }}</button>
+<a href="{{ url_for('center.family_profile', identity=family.id) }}">{{ t('family.cancel') }}</a></div>
+</form></section></div>{% endblock %}

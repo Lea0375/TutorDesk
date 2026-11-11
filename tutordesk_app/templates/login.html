@@ -1,0 +1,7 @@
+{% extends 'auth_base.html' %}{% block title %}Staff sign-in · TutorDesk{% endblock %}
+{% block content %}<section class="card narrow"><h1>Staff sign-in</h1><p class="muted">Open your center workspace.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="128" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+<button>Sign in</button></form></section>{% endblock %}
