@@ -1,0 +1,20 @@
+name: tutordesk-foundation
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tutordesk_dev
+      POSTGRES_USER: tutordesk
+      POSTGRES_PASSWORD: tutordesk_dev_pw
+      TZ: Asia/Beirut
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - foundation_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutordesk -d tutordesk_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  foundation_db:

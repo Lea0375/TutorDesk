@@ -1,0 +1,50 @@
+{% extends 'auth_base.html' %}{% block content %}<h1>Class sessions</h1><p>{{ g.staff.center_name }}</p>
+<p><a href="{{ url_for('center.class_list') }}">{{ t('class.manage_link') }}</a></p>
+<p class="muted live-status" id="live-status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span> Live: places update automatically</p>
+<section class="card scroll"><table><thead><tr><th>Class</th><th>Session</th><th>Places</th></tr></thead><tbody>
+{% for item in sessions %}<tr><td>{{ item.class_name }}</td><td>{{ item.starts_at|center_time(item.timezone) }}</td><td class="places" data-occurrence="{{ item.occurrence_id }}">
+{% if item.status != 'scheduled' %}{{ item.status|title }}{% elif item.available_places <= 0 %}Full{% else %}{{ item.available_places }} available{% endif %}</td></tr>
+{% else %}<tr><td colspan="3">No sessions found.</td></tr>{% endfor %}</tbody></table></section>
+<style>
+.live-status{display:flex;align-items:center;gap:8px;font-size:14px}.live-dot{width:9px;height:9px;border-radius:50%;background:#2e9e5b}
+.live-status.paused .live-dot{background:#b0a8bd}.places.changed{background:#fff3c4;transition:background .4s}
+</style>
+<script>
+// FR-3 / NF-7: refresh available places every 3 seconds, without reloading the page.
+(function () {
+  var cells = document.querySelectorAll('td.places[data-occurrence]');
+  var status = document.getElementById('live-status');
+  if (!cells.length || !window.fetch) return;
+  var url = {{ url_for('center.live_places')|tojson }};
+  function label(item) {
+    if (item.status !== 'scheduled') return item.status.charAt(0).toUpperCase() + item.status.slice(1);
+    return item.available_places <= 0 ? 'Full' : item.available_places + ' available';
+  }
+  function refresh() {
+    if (document.hidden) return;
+    fetch(url, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        var byId = {};
+        data.sessions.forEach(function (item) { byId[item.occurrence_id] = item; });
+        cells.forEach(function (cell) {
+          var item = byId[cell.dataset.occurrence];
+          if (!item) return;
+          var text = label(item);
+          if (cell.textContent.trim() !== text) {
+            cell.textContent = text;
+            cell.classList.add('changed');
+            setTimeout(function () { cell.classList.remove('changed'); }, 2500);
+          }
+        });
+        status.classList.remove('paused');
+        status.lastChild.textContent = ' Live: places update automatically';
+      })
+      .catch(function () {
+        status.classList.add('paused');
+        status.lastChild.textContent = ' Live updates paused. Reload the page to retry.';
+      });
+  }
+  setInterval(refresh, 3000);
+})();
+</script>{% endblock %}

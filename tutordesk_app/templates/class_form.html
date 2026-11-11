@@ -1,0 +1,61 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('class.new_title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}{% include '_class_styles.html' %}<div class="cls">
+<p><a href="{{ url_for('center.class_list') }}">{{ t('class.list_title') }}</a></p>
+<h1>{{ t('class.new_title') }}</h1>
+
+<section class="card"><h2>{{ t('class.template_heading') }}</h2>
+<p class="hint">{{ t('class.template_hint') }}</p>
+<p class="templates">{% for code in tracks %}<a class="chip{% if template == code %} on{% endif %}" href="{{ url_for('center.new_class', template=code) }}"{% if template == code %} aria-current="true"{% endif %}>{{ track_label(code) }}</a> {% endfor %}
+<a class="chip{% if not template %} on{% endif %}" href="{{ url_for('center.new_class') }}"{% if not template %} aria-current="true"{% endif %}>{{ t('class.template_blank') }}</a></p></section>
+
+{% if errors %}<p class="error" role="alert">{{ t('class.errors_intro') }}{% if errors.form or errors.center_id or errors.submission_id %} {{ t('class.not_saved') }}{% endif %}</p>{% endif %}
+{% macro problem(field) %}{% if errors[field] %}<p class="field-error" id="{{ field }}_error">{{ t(error_keys.get(errors[field], 'class.error.invalid')) }}</p>{% endif %}{% endmacro %}
+{% macro aria(field) %}{% if errors[field] %} aria-invalid="true" aria-describedby="{{ field }}_error"{% endif %}{% endmacro %}
+
+<section class="card"><form method="post" novalidate>
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="submission_id" value="{{ submission_id }}">
+<input type="hidden" name="template" value="{{ template }}">
+
+<label for="name">{{ t('class.name') }}</label>
+<input id="name" name="name" value="{{ values.name }}" maxlength="200"{{ aria('name') }}>{{ problem('name') }}
+
+<div class="two"><div><label for="subject">{{ t('class.subject') }}</label>
+<input id="subject" name="subject" value="{{ values.subject }}" maxlength="120"></div>
+<div><label for="level">{{ t('class.level') }}</label>
+<input id="level" name="level" value="{{ values.level }}" maxlength="120"></div></div>
+
+<div class="two"><div><label for="bac_track">{{ t('class.bac_track') }}</label>
+<select id="bac_track" name="bac_track"{{ aria('bac_track') }}>
+<option value="" {% if not values.bac_track %}selected{% endif %}>{{ t('class.track_none') }}</option>
+{% for code in tracks %}<option value="{{ code }}" {% if values.bac_track == code %}selected{% endif %}>{{ track_label(code) }}</option>{% endfor %}
+</select>{{ problem('bac_track') }}</div>
+<div><label for="exam_period">{{ t('class.exam_period') }}</label>
+<select id="exam_period" name="exam_period">
+<option value="" {% if not values.exam_period %}selected{% endif %}>{{ t('class.exam_none') }}</option>
+{% for code in exam_periods %}<option value="{{ code }}" {% if values.exam_period == code %}selected{% endif %}>{{ exam_label(code) }}</option>{% endfor %}
+</select></div></div>
+
+<fieldset><legend>{{ t('class.schedule') }}</legend>
+<label for="weekday">{{ t('class.weekday') }}</label>
+<select id="weekday" name="weekday"{{ aria('weekday') }}>
+<option value="" {% if values.weekday == '' %}selected{% endif %}>{{ t('class.choose_day') }}</option>
+{% for n in range(7) %}<option value="{{ n }}" {% if values.weekday|string == n|string %}selected{% endif %}>{{ day_label(n) }}</option>{% endfor %}
+</select>{{ problem('weekday') }}
+<div class="two"><div><label for="start_time">{{ t('class.start_time') }}</label>
+<input id="start_time" name="start_time" type="time" class="ltr" dir="ltr" value="{{ values.start_time }}"{{ aria('start_time') }}>{{ problem('start_time') }}</div>
+<div><label for="end_time">{{ t('class.end_time') }}</label>
+<input id="end_time" name="end_time" type="time" class="ltr" dir="ltr" value="{{ values.end_time }}"{{ aria('end_time') }}>{{ problem('end_time') }}</div></div>
+<div class="two"><div><label for="start_date">{{ t('class.start_date') }}</label>
+<input id="start_date" name="start_date" type="date" class="ltr" dir="ltr" value="{{ values.start_date }}"{{ aria('start_date') }}>{{ problem('start_date') }}</div>
+<div><label for="end_date">{{ t('class.end_date') }}</label>
+<input id="end_date" name="end_date" type="date" class="ltr" dir="ltr" value="{{ values.end_date }}"{{ aria('end_date') }}>{{ problem('end_date') }}</div></div>
+<p class="hint">{{ t('class.end_date_hint') }}</p></fieldset>
+
+<label for="max_enrollment">{{ t('class.max_enrollment') }}</label>
+<input id="max_enrollment" name="max_enrollment" inputmode="numeric" class="ltr short" dir="ltr" value="{{ values.max_enrollment }}" aria-describedby="max_hint{% if errors.max_enrollment %} max_enrollment_error{% endif %}"{% if errors.max_enrollment %} aria-invalid="true"{% endif %}>
+<p class="hint" id="max_hint">{{ t('class.max_hint') }}</p>{{ problem('max_enrollment') }}
+
+<div class="actions"><button>{{ t('class.save') }}</button>
+<a href="{{ url_for('center.class_list') }}">{{ t('class.cancel') }}</a></div>
+</form></section></div>{% endblock %}

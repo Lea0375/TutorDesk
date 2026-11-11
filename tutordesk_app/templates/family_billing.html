@@ -1,0 +1,4 @@
+{% extends 'auth_base.html' %}{% block content %}<h1>{{ family.parent_name }}</h1><p>{{ g.staff.center_name }}</p>
+<section class="card scroll"><h2>Installments</h2><table><thead><tr><th>Due date</th><th>Currency</th><th>Amount</th><th>Allocated</th><th>Remaining</th><th>Overdue</th></tr></thead><tbody>
+{% for item in installments %}<tr><td>{{ item.due_date }}</td><td>{{ item.currency }}</td><td>{{ item.amount|money(item.currency) }}</td><td>{{ item.allocated|money(item.currency) }}</td><td>{{ item.remaining|money(item.currency) }}</td><td>{{ 'Yes' if item.is_overdue else 'No' }}</td></tr>
+{% else %}<tr><td colspan="6">No installments found.</td></tr>{% endfor %}</tbody></table></section>{% endblock %}

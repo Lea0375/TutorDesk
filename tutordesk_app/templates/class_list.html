@@ -1,0 +1,17 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('class.list_title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}{% include '_class_styles.html' %}<div class="cls">
+<h1>{{ t('class.list_title') }}</h1>
+<p class="muted">{{ t('class.list_intro') }}</p>
+{% if can_manage %}<p><a class="button" href="{{ url_for('center.new_class') }}">{{ t('class.create') }}</a></p>{% endif %}
+<section class="card scroll"><table><thead><tr>
+<th>{{ t('class.col_name') }}</th><th>{{ t('class.bac_track') }}</th><th>{{ t('class.schedule') }}</th>
+<th>{{ t('class.max_enrollment') }}</th><th>{{ t('class.col_sessions') }}</th></tr></thead><tbody>
+{% for item in classes %}<tr>
+<td><a href="{{ url_for('center.class_detail', identity=item.id) }}">{{ item.name }}</a>{% if item.subject %}<br><small class="muted">{{ item.subject }}{% if item.level %} · {{ item.level }}{% endif %}</small>{% endif %}</td>
+<td>{% if item.bac_track %}{{ track_label(item.bac_track) }}{% if item.exam_period %}<br><small class="muted">{{ exam_label(item.exam_period) }}</small>{% endif %}{% else %}<span class="muted">{{ t('class.track_none') }}</span>{% endif %}</td>
+<td>{{ day_label(item.weekday) }} <span class="ltr" dir="ltr">{{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</span></td>
+<td>{{ item.max_enrollment }}</td>
+<td>{{ item.sessions }}</td></tr>
+{% else %}<tr><td colspan="5">{{ t('class.none') }}</td></tr>{% endfor %}
+</tbody></table></section>
+<p><a href="{{ url_for('center.classes') }}">{{ t('class.view_sessions') }}</a></p></div>{% endblock %}

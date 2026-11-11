@@ -1,0 +1,18 @@
+{% extends 'auth_base.html' %}{% block title %}{{ item.name }} · {{ t('app.name') }}{% endblock %}
+{% block content %}{% include '_class_styles.html' %}<div class="cls">
+<p><a href="{{ url_for('center.class_list') }}">{{ t('class.list_title') }}</a></p>
+<h1>{{ item.name }}</h1>
+{% if saved == '1' %}<p class="ok" role="status">{{ t('class.saved') }}</p>
+{% elif saved == 'again' %}<p class="ok" role="status">{{ t('class.already_saved') }}</p>{% endif %}
+<section class="card"><h2>{{ t('class.detail_title') }}</h2><dl>
+<dt>{{ t('class.subject') }}</dt><dd>{{ item.subject or '—' }}</dd>
+<dt>{{ t('class.level') }}</dt><dd>{{ item.level or '—' }}</dd>
+<dt>{{ t('class.bac_track') }}</dt><dd>{{ track_label(item.bac_track) if item.bac_track else t('class.track_none') }}</dd>
+<dt>{{ t('class.exam_period') }}</dt><dd>{{ exam_label(item.exam_period) if item.exam_period else t('class.exam_none') }}</dd>
+<dt>{{ t('class.schedule') }}</dt><dd>{{ day_label(item.weekday) }} <span class="ltr" dir="ltr">{{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }}</span></dd>
+<dt>{{ t('class.start_date') }}</dt><dd class="ltr" dir="ltr">{{ item.start_date.isoformat() }}</dd>
+<dt>{{ t('class.end_date') }}</dt><dd class="ltr" dir="ltr">{{ item.end_date.isoformat() if item.end_date else '—' }}</dd>
+<dt>{{ t('class.max_enrollment') }}</dt><dd>{{ item.max_enrollment }}</dd>
+<dt>{{ t('class.col_sessions') }}</dt><dd>{{ t('class.sessions_created', count=item.sessions) }}</dd>
+</dl></section>
+<p><a href="{{ url_for('center.classes') }}">{{ t('class.view_sessions') }}</a></p></div>{% endblock %}

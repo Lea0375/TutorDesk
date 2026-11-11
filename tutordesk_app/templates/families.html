@@ -1,0 +1,15 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('families.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam"><h1>{{ t('families.title') }}</h1><p>{{ g.staff.center_name }}</p>
+<p class="muted">{{ t('families.intro') }}</p>
+{% if families and incomplete %}<p class="warning" role="status">{{ t('families.incomplete_count', count=incomplete, total=families|length) }}</p>{% endif %}
+<section class="card scroll"><table><thead><tr><th>{{ t('families.col_parent') }}</th><th>{{ t('families.col_contact') }}</th>
+<th>{{ t('families.col_language') }}</th><th>{{ t('families.col_children') }}</th><th>{{ t('families.col_notices') }}</th><th><span class="visually-hidden">{{ t('families.view') }}</span></th></tr></thead><tbody>
+{% for family in families %}<tr>
+<td>{{ family.parent_name }}</td>
+<td class="contact">{% if family.phone %}<bdi dir="ltr">{{ family.phone }}</bdi>{% endif %}{% if family.phone and family.email %}<br>{% endif %}{% if family.email %}<bdi dir="ltr">{{ family.email }}</bdi>{% endif %}{% if not family.phone and not family.email %}<span class="muted">{{ t('family.not_provided') }}</span>{% endif %}</td>
+<td>{% if family.preferred_language %}<span lang="{{ family.preferred_language }}">{{ t('language.' ~ family.preferred_language) }}</span>{% else %}<span class="muted">{{ t('family.language_not_set') }}</span>{% endif %}</td>
+<td>{{ family.children }}</td>
+<td>{% if family.notice_ready %}<span class="badge ready">{{ t('status.ready') }}</span>{% else %}<span class="badge incomplete">{{ t('status.incomplete') }}</span>{% endif %}</td>
+<td><a href="{{ url_for('center.family_profile', identity=family.id) }}">{{ t('families.view') }}</a></td>
+</tr>{% else %}<tr><td colspan="6">{{ t('families.none') }}</td></tr>{% endfor %}
+</tbody></table></section></div>{% endblock %}
