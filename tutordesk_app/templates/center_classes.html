@@ -1,24 +1,72 @@
-{% extends 'auth_base.html' %}{% block content %}<h1>Class sessions</h1><p>{{ g.staff.center_name }}</p>
-<p><a href="{{ url_for('center.class_list') }}">{{ t('class.manage_link') }}</a></p>
-<p class="muted live-status" id="live-status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span> Live: places update automatically</p>
-<section class="card scroll"><table><thead><tr><th>Class</th><th>Session</th><th>Places</th></tr></thead><tbody>
-{% for item in sessions %}<tr><td>{{ item.class_name }}</td><td>{{ item.starts_at|center_time(item.timezone) }}</td><td class="places" data-occurrence="{{ item.occurrence_id }}">
-{% if item.status != 'scheduled' %}{{ item.status|title }}{% elif item.available_places <= 0 %}Full{% else %}{{ item.available_places }} available{% endif %}</td></tr>
-{% else %}<tr><td colspan="3">No sessions found.</td></tr>{% endfor %}</tbody></table></section>
+{% extends 'auth_base.html' %}{% block title %}{{ t('nav.classes') }} · TutorDesk{% endblock %}{% block content %}
 <style>
-.live-status{display:flex;align-items:center;gap:8px;font-size:14px}.live-dot{width:9px;height:9px;border-radius:50%;background:#2e9e5b}
-.live-status.paused .live-dot{background:#b0a8bd}.places.changed{background:#fff3c4;transition:background .4s}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+.page-head .sub{color:var(--muted);margin:0}
+.head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{display:inline-block;background:var(--brand);color:#fff;border-radius:9px;padding:9px 16px;font-weight:600;text-decoration:none}
+.btn:hover{background:var(--brand-2);color:#fff}.btn.light{background:var(--card);color:var(--ink-2);border:1px solid var(--line-2)}.btn.light:hover{background:var(--bg);color:var(--ink)}
+.live-status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#22a06b;box-shadow:0 0 0 3px rgba(34,160,107,.18)}
+.live-status.paused .live-dot{background:#b0a8bd;box-shadow:none}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-top:22px}
+.class-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.class-card h2{margin:0;font-size:17px}.class-meta{color:var(--muted);font-size:14px;margin:2px 0 0}
+.seats{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
+.bar{flex:1;height:8px;background:#eeebf4;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand);border-radius:999px;transition:width .5s}
+.sessions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sessions li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.sessions li:first-child{border-top:0}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;transition:background .4s,color .4s}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.low{background:var(--warn-soft);color:var(--warn)}
+.badge.full{background:var(--bad-soft);color:var(--bad)}.badge.other{background:#eeebf4;color:var(--ink-2)}
+.badge.changed{outline:3px solid #ffd666}
+details summary{cursor:pointer;color:var(--brand);font-size:14px;font-weight:600;list-style:none}details summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:6px}
+.empty{text-align:center;padding:48px 20px}
 </style>
+{% set upcoming_n = 4 %}
+<div class="page-head"><div><h1>{{ t('places.title') }}</h1><p class="sub">{{ g.staff.center_name }} · {{ t('places.intro') }}</p></div>
+<div class="head-actions"><span class="live-status" id="live-status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>{{ t('places.live') }}</span></span>
+<a class="btn light" href="{{ url_for('center.class_list') }}">{{ t('class.manage_link') }}</a>
+{% if g.staff.access_role in ['owner_manager','attendance_staff'] %}<a class="btn" href="{{ url_for('center.enrollment') }}">{{ t('home.enroll') }}</a>{% endif %}</div></div>
+
+{% macro badge(item) -%}
+<span class="badge {% if item.status != 'scheduled' %}other{% elif item.available_places <= 0 %}full{% elif item.available_places <= 3 %}low{% else %}ok{% endif %}" data-occurrence="{{ item.occurrence_id }}">
+{%- if item.status != 'scheduled' %}{{ item.status|title }}{% elif item.available_places <= 0 %}{{ t('places.full') }}{% else %}{{ t('places.available', count=item.available_places) }}{% endif -%}
+</span>
+{%- endmacro %}
+
+{% if sessions %}<div class="class-grid">
+{% for group in sessions|groupby('class_id', default='')|sort(attribute='list.0.class_name') %}{% set items = group.list|sort(attribute='starts_at') %}{% set first = items[0] %}{% set cap = first.max_enrollment|default(0) %}
+{% set upcoming = items|selectattr('starts_at', 'ge', now)|list %}{% set shown = (upcoming or items)[:upcoming_n] %}
+{% set nxt = shown[0] %}
+<article class="class-card">
+<div><h2>{{ first.class_name }}</h2>
+<p class="class-meta">{{ t(('day.sunday','day.monday','day.tuesday','day.wednesday','day.thursday','day.friday','day.saturday')[first.weekday]) }} · <bdi dir="ltr">{{ first.start_time.strftime('%H:%M') }}–{{ first.end_time.strftime('%H:%M') }}</bdi> · {{ t('places.capacity', count=cap) }}</p></div>
+<div class="seats"><span>{{ t('places.next') }}</span>
+<span class="bar" aria-hidden="true"><i data-bar="{{ nxt.occurrence_id }}" data-capacity="{{ cap }}" style="width:{{ ((cap - [nxt.available_places,0]|max) / cap * 100)|round|int if cap else 0 }}%"></i></span>
+{{ badge(nxt) }}</div>
+<ul class="sessions">{% for item in shown %}<li><bdi dir="ltr">{{ item.starts_at|center_time(item.timezone) }}</bdi>{{ badge(item) }}</li>{% endfor %}</ul>
+{% if items|length > shown|length %}<details><summary>{{ t('places.show_all', count=items|length) }}</summary>
+<ul class="sessions">{% for item in items if item not in shown %}<li><bdi dir="ltr">{{ item.starts_at|center_time(item.timezone) }}</bdi>{{ badge(item) }}</li>{% endfor %}</ul></details>{% endif %}
+</article>{% endfor %}
+</div>{% else %}
+<section class="card empty"><h2>{{ t('places.none') }}</h2><p class="muted">{{ t('places.none_hint') }}</p>
+{% if g.staff.access_role == 'owner_manager' %}<a class="btn" href="{{ url_for('center.new_class') }}">{{ t('class.create') }}</a>{% endif %}</section>{% endif %}
+
 <script>
 // FR-3 / NF-7: refresh available places every 3 seconds, without reloading the page.
 (function () {
-  var cells = document.querySelectorAll('td.places[data-occurrence]');
+  var badges = document.querySelectorAll('.badge[data-occurrence]');
   var status = document.getElementById('live-status');
-  if (!cells.length || !window.fetch) return;
+  if (!badges.length || !window.fetch) return;
   var url = {{ url_for('center.live_places')|tojson }};
-  function label(item) {
-    if (item.status !== 'scheduled') return item.status.charAt(0).toUpperCase() + item.status.slice(1);
-    return item.available_places <= 0 ? 'Full' : item.available_places + ' available';
+  var FULL = {{ t('places.full')|tojson }}, AVAILABLE = {{ t('places.available', count='{n}')|tojson }};
+  var LIVE = {{ t('places.live')|tojson }}, PAUSED = {{ t('places.paused')|tojson }};
+  function look(item) {
+    if (item.status !== 'scheduled') return ['other', item.status.charAt(0).toUpperCase() + item.status.slice(1)];
+    if (item.available_places <= 0) return ['full', FULL];
+    return [item.available_places <= 3 ? 'low' : 'ok', AVAILABLE.replace('{n}', item.available_places)];
   }
   function refresh() {
     if (document.hidden) return;
@@ -27,22 +75,26 @@
       .then(function (data) {
         var byId = {};
         data.sessions.forEach(function (item) { byId[item.occurrence_id] = item; });
-        cells.forEach(function (cell) {
-          var item = byId[cell.dataset.occurrence];
+        badges.forEach(function (badge) {
+          var item = byId[badge.dataset.occurrence];
           if (!item) return;
-          var text = label(item);
-          if (cell.textContent.trim() !== text) {
-            cell.textContent = text;
-            cell.classList.add('changed');
-            setTimeout(function () { cell.classList.remove('changed'); }, 2500);
+          var shown = look(item);
+          if (badge.textContent.trim() !== shown[1]) {
+            badge.textContent = shown[1];
+            badge.className = 'badge ' + shown[0] + ' changed';
+            setTimeout(function () { badge.classList.remove('changed'); }, 2500);
           }
         });
+        document.querySelectorAll('[data-bar]').forEach(function (bar) {
+          var item = byId[bar.dataset.bar], cap = +bar.dataset.capacity;
+          if (item && cap) bar.style.width = Math.round((cap - Math.max(item.available_places, 0)) / cap * 100) + '%';
+        });
         status.classList.remove('paused');
-        status.lastChild.textContent = ' Live: places update automatically';
+        status.lastChild.textContent = LIVE;
       })
       .catch(function () {
         status.classList.add('paused');
-        status.lastChild.textContent = ' Live updates paused. Reload the page to retry.';
+        status.lastChild.textContent = PAUSED;
       });
   }
   setInterval(refresh, 3000);

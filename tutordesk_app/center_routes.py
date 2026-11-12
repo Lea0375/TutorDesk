@@ -140,7 +140,9 @@ def family_billing(identity):
 
 @bp.get('/classes')
 def classes():
-    return render_template('center_classes.html',sessions=g.center_data.availability())
+    # `now` only decides which sessions are shown first ("upcoming"); nothing is filtered out.
+    from datetime import datetime,timezone
+    return render_template('center_classes.html',sessions=g.center_data.availability(),now=datetime.now(timezone.utc))
 
 
 @bp.get('/classes/live-places')

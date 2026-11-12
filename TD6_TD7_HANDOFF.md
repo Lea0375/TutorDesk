@@ -43,6 +43,16 @@ Also: only Owner/Manager can create classes (UC-2 precondition); attendance and 
 
 Step-by-step demo: `DEMO_SCRIPT.md`.
 
+## 2c. Shared look (UI polish)
+
+Looks only: no database, logic, permission or deployment change.
+
+- `templates/auth_base.html`: new top bar (logo, menu with the current page highlighted, EN/FR/AR switch, name and role, Sign out) and shared styles for cards, tables, forms and buttons. The menu now uses Sandro's translation keys, so it is translated in French and Arabic. Ralph's 7 TD-12 edits are kept (lang/dir, language links, Families link).
+- `templates/workspace.html`: shortcut cards depending on the role.
+- `templates/center_classes.html`: one card per class with the next 4 sessions, colored place badges (green, orange at 3 or fewer, red when full), a seats bar and "Show all". Live updates kept. `center_routes.classes()` now also passes the current time (to show upcoming sessions first).
+- 22 new interface lines in each language file.
+- Checked: 162 tests pass; every page opened as Owner, Attendance and Billing staff, in English and Arabic, desktop and phone width; the live update seen in a browser.
+
 ## 3. Results
 
 - **162 tests pass** on PostgreSQL 16 with migrations 001-007 (119 existing + 43 new). `scripts/run_checks.py`: all checks pass, including TD-3/4/9/10 SQL and the TD-8/9/10 suites.
