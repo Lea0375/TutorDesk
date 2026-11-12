@@ -1,20 +1,68 @@
 {%- set lang = current_language() -%}<!doctype html><html lang="{{ lang }}" dir="{{ text_direction(lang) }}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{% block title %}TutorDesk{% endblock %}</title>
 <style>
-body{font:16px system-ui,sans-serif;background:#f7f5fc;color:#292238;margin:0}main{max-width:1000px;margin:40px auto;padding:20px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}.brand,a{color:#71509d}h1{font-size:34px}
-.card{background:white;border:1px solid #e1d9ed;border-radius:14px;padding:24px;margin:22px 0}.narrow{max-width:440px;margin:30px auto}
-label{display:block;font-weight:600;margin:16px 0 6px}input,select,button{font:inherit;padding:10px;box-sizing:border-box}input,select{width:100%;max-width:100%}
-button{background:#71509d;color:white;border:0;border-radius:6px;cursor:pointer;margin-top:18px}.inline{display:inline} .inline button{margin:0}
-.error{background:#ffe9e9;color:#8c1717;padding:14px;border-radius:6px}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px;border-bottom:1px solid #eee}
-.scroll{overflow:auto}.muted{color:#6b6476}small{font-size:13px}
-</style></head><body><main><header><strong class="brand">TutorDesk</strong>
-<span>{% for code in interface_languages %}<a href="{{ language_url(code) }}" lang="{{ code }}" dir="{{ text_direction(code) }}"{% if code == lang %} aria-current="true"{% endif %}>{{ t('language.' ~ code) }}</a> {% endfor %}</span>
-{% if g.staff %}<nav><a href="{{ url_for('auth.workspace') }}">Workspace</a>
- · <a href="{{ url_for('center.classes') }}">Classes</a>
- · <a href="{{ url_for('center.families') }}">{{ t('nav.families') }}</a>
-{% if g.staff.access_role in ['owner_manager','billing_staff'] %} · <a href="{{ url_for('center.billing') }}">Billing</a>{% endif %}
-{% if g.staff.access_role in ['owner_manager','attendance_staff'] %} · <a href="{{ url_for('center.enrollment') }}">Enrollment</a>{% endif %}
-{% if g.staff.access_role == 'owner_manager' %} · <a href="{{ url_for('auth.staff') }}">Staff</a>{% endif %}
- · <form class="inline" action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Sign out</button></form></nav>{% endif %}
-</header>{% block content %}{% endblock %}</main></body></html>
+/* Shared look for every signed-in screen. Logical properties (start/end, inline/block) so Arabic mirrors. */
+:root{--ink:#1d1830;--ink-2:#4a4458;--muted:#6f6880;--line:#e7e3ef;--line-2:#d9d3e6;--bg:#f6f5fa;--card:#fff;
+  --brand:#5b3fa0;--brand-2:#4a3187;--brand-soft:#efeafb;--ok:#18794e;--ok-soft:#e6f6ee;--warn:#9a5b00;--warn-soft:#fff3dc;
+  --bad:#b42318;--bad-soft:#fdecea;--radius:14px;--shadow:0 1px 2px rgba(29,24,48,.05),0 4px 14px rgba(29,24,48,.05)}
+*{box-sizing:border-box}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--ink);margin:0}
+:lang(ar) body{line-height:1.7}
+a{color:var(--brand)}a:hover{color:var(--brand-2)}
+/* Top bar */
+.topbar{background:var(--card);border-block-end:1px solid var(--line);position:sticky;top:0;z-index:10}
+header{max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6e4fc0,#4a3187);display:grid;place-items:center;flex:none}
+nav.menu{display:flex;flex-wrap:wrap;gap:2px;flex:1;min-width:0}
+nav.menu a{padding:7px 11px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:14.5px;white-space:nowrap}
+nav.menu a:hover{background:var(--bg);color:var(--ink)}
+nav.menu a[aria-current=page]{background:var(--brand-soft);color:var(--brand-2);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-inline-start:auto}
+.langs{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;padding:2px;background:var(--bg)}
+.langs a{padding:3px 10px;border-radius:999px;font-size:13px;color:var(--ink-2);text-decoration:none}
+.langs a[aria-current=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(29,24,48,.12)}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.25}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand-2);display:grid;place-items:center;font-weight:700;flex:none}
+.who small{display:block;color:var(--muted)}
+.inline{display:inline}.inline button.ghost{margin:0;padding:7px 12px;font-size:13px}
+/* Page */
+main{max-width:1280px;margin:0 auto;padding:28px 24px 64px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 6px}
+h2{font-size:18px;margin:0 0 12px}
+main>p:first-of-type{margin-top:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:18px 0;box-shadow:var(--shadow)}
+.narrow{max-width:420px;margin:48px auto}
+.muted{color:var(--muted)}small{font-size:13px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px;color:var(--ink-2)}
+input,select,textarea{font:inherit;width:100%;max-width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:9px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(91,63,160,.18);border-color:var(--brand)}
+button{font:inherit;font-weight:600;background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 18px;cursor:pointer;margin-top:18px}
+button:hover{background:var(--brand-2)}
+button.ghost{background:transparent;color:var(--ink-2);border:1px solid var(--line-2)}button.ghost:hover{background:var(--bg);color:var(--ink)}
+.error{background:var(--bad-soft);color:var(--bad);padding:12px 16px;border-radius:10px;border:1px solid #f6cfca}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+th,td{text-align:start;padding:12px 10px;border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:#faf9fd}
+.scroll{overflow:auto}
+td form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}td form select{width:auto;min-width:190px}td form button{margin:0}
+@media (max-width:720px){header{padding:10px 16px}main{padding:20px 16px 48px}h1{font-size:24px}.card{padding:18px}
+  nav.menu{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.who>span:last-child{display:none}.langs a{padding:3px 8px}}
+@media (max-width:1100px){.who small{display:none}}
+</style></head><body>
+<div class="topbar"><header>
+<a class="brand" href="{{ url_for('auth.workspace') if g.staff else url_for('auth.login') }}"><span class="brand-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4z"/><path d="M8 9v5c0 1.7 1.8 3 4 3s4-1.3 4-3V9"/></svg></span><span>TutorDesk</span></a>
+{% if g.staff %}{% set here = request.endpoint or '' %}<nav class="menu" aria-label="Main">
+<a href="{{ url_for('auth.workspace') }}"{% if here == 'auth.workspace' %} aria-current="page"{% endif %}>{{ t('nav.workspace') }}</a>
+<a href="{{ url_for('center.classes') }}"{% if here.startswith('center.class') or here == 'center.new_class' %} aria-current="page"{% endif %}>{{ t('nav.classes') }}</a>
+<a href="{{ url_for('center.families') }}"{% if 'famil' in here and here != 'center.family_billing' %} aria-current="page"{% endif %}>{{ t('nav.families') }}</a>
+{% if g.staff.access_role in ['owner_manager','attendance_staff'] %}<a href="{{ url_for('center.enrollment') }}"{% if 'enrollment' in here %} aria-current="page"{% endif %}>{{ t('nav.enrollment') }}</a>{% endif %}
+{% if g.staff.access_role in ['owner_manager','billing_staff'] %}<a href="{{ url_for('center.billing') }}"{% if 'billing' in here %} aria-current="page"{% endif %}>{{ t('nav.billing') }}</a>{% endif %}
+{% if g.staff.access_role == 'owner_manager' %}<a href="{{ url_for('auth.staff') }}"{% if here == 'auth.staff' %} aria-current="page"{% endif %}>{{ t('nav.staff') }}</a>{% endif %}
+</nav>{% endif %}
+<div class="tools"><span class="langs">{% for code in interface_languages %}<a href="{{ language_url(code) }}" lang="{{ code }}" dir="{{ text_direction(code) }}"{% if code == lang %} aria-current="true"{% endif %}>{{ t('language.' ~ code) }}</a>{% endfor %}</span>
+{% if g.staff %}<span class="who"><span class="avatar" aria-hidden="true">{{ (g.staff.full_name or '?')[:1]|upper }}</span><span>{{ g.staff.full_name }}<small>{{ role_labels[g.staff.access_role] }}</small></span></span>
+<form class="inline" action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost">{{ t('nav.sign_out') }}</button></form>{% endif %}
+</div></header></div>
+<main>{% block content %}{% endblock %}</main></body></html>
