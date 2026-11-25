@@ -1,5 +1,5 @@
 """TD-5 business routes: identity comes only from TD-4's server-resolved session."""
-from uuid import UUID
+from uuid import UUID, uuid4
 from flask import Blueprint,abort,current_app,g,jsonify,redirect,render_template,request,url_for
 import psycopg
 from .auth import check_csrf
@@ -158,13 +158,17 @@ def live_places():
 def enrollment():
     require_roles('owner_manager','attendance_staff')
     values={};error=None
+    submission_id=uuid4()
     if request.method=='POST':
         values=request.form.to_dict()
         try:
             fields=parse_form(values)
+            submission_id=fields['submission_id']
             identity=g.center_data.enroll(fields)
+            if request.headers.get('X-TD17-Async')=='1':
+                return jsonify(state='saved',url=url_for('center.enrollment_receipt',identity=identity))
             return redirect(url_for('center.enrollment_receipt',identity=identity))
-        except LookupError:abort(404)
+        except (LookupError,psycopg.errors.NoDataFound):abort(404)
         except FormError as exc:error=str(exc)
         except psycopg.errors.CheckViolation as exc:
             # Full class, from TD-9's ordinary check or TD-10's last-seat race lock (TC-1.3):
@@ -175,7 +179,9 @@ def enrollment():
                 error='This class is full. Another enrollment took the last place. Choose another session.'
             else:error='Enrollment could not be saved. Check the details and available places.'
         except psycopg.IntegrityError:error='Enrollment could not be saved. Check the linked details.'
-    return render_template('center_enrollment.html',sessions=g.center_data.availability(),values=values,error=error),422 if error else 200
+    if error and request.headers.get('X-TD17-Async')=='1':
+        return jsonify(state='rejected',error=error),422
+    return render_template('center_enrollment.html',submission_id=values.get('submission_id') or submission_id,sessions=g.center_data.availability(),values=values,error=error),422 if error else 200
 
 
 @bp.get('/enrollments/<uuid:identity>')

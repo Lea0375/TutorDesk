@@ -9,7 +9,7 @@ session, browser center claims rejected, and CSRF checked on POST.
   /classes/<id>/details      the saved values (TC-2.1 "retains those values")
 """
 from uuid import UUID, uuid4
-from flask import abort, current_app, g, redirect, render_template, request, url_for
+from flask import jsonify, abort, current_app, g, redirect, render_template, request, url_for
 from .center_routes import bp, require_roles
 from .class_store import FORM_FIELDS, ClassFormError, ClassStore
 from .class_templates import EXAM_PERIODS, TRACKS, day_label, exam_label, template_values, track_label
@@ -66,12 +66,18 @@ def new_class():
         # Same id on every retry of this form, so a lost reply never makes a duplicate (EX-2.3).
         submission_id = UUID(request.form.get('submission_id', ''))
     except ValueError:
+        if request.headers.get('X-TD17-Async') == '1':
+            return jsonify(state='rejected', error='Invalid submission ID. Reopen the form.'), 422
         return form_page(values, {'form': 'invalid'}, uuid4(), template, 422)
     try:
         saved, created = store().create_class(submission_id, values)
     except ClassFormError as exc:
         # Nothing was saved. Keep the same submission id for the corrected retry.
+        if request.headers.get('X-TD17-Async') == '1':
+            return jsonify(state='rejected', error='Check these fields: ' + ', '.join(exc.fields), fields=exc.fields), 422
         return form_page(values, exc.fields, submission_id, template, 422)
+    if request.headers.get('X-TD17-Async') == '1':
+        return jsonify(state='saved', url=url_for('center.class_detail', identity=saved['id']))
     return redirect(url_for('center.class_detail', identity=saved['id'],
                             saved='1' if created else 'again'))
 

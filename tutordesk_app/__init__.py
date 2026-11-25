@@ -34,6 +34,8 @@ def create_app(test_config=None):
     from .center_routes import init_center_routes
     from . import family_routes  # noqa: F401  TD-13 pages join the center blueprint
     from . import class_routes  # noqa: F401  TD-6/TD-7 class setup pages join the center blueprint
+    from . import makeup_routes  # TD-16 makeup booking
+    from . import recovery_routes  # TD-17 lost save response reconciliation
     init_center_routes(app)
 
     @app.get('/')

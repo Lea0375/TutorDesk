@@ -12,7 +12,8 @@
 {% macro problem(field) %}{% if errors[field] %}<p class="field-error" id="{{ field }}_error">{{ t(error_keys.get(errors[field], 'class.error.invalid')) }}</p>{% endif %}{% endmacro %}
 {% macro aria(field) %}{% if errors[field] %} aria-invalid="true" aria-describedby="{{ field }}_error"{% endif %}{% endmacro %}
 
-<section class="card"><form method="post" novalidate>
+<section class="card"><form method="post" novalidate data-save-kind="class" data-save-scope="{{ g.staff.center_id }}:{{ g.staff.id }}">
+{% include '_save_recovery.html' %}
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <input type="hidden" name="submission_id" value="{{ submission_id }}">
 <input type="hidden" name="template" value="{{ template }}">

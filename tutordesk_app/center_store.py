@@ -86,13 +86,10 @@ class CenterRepository:
     def enroll(self, fields):
         # The target lookup and the SQL function independently enforce the same center.
         with self.connect() as conn:
-            destination=conn.execute('SELECT id FROM class_occurrences WHERE center_id=%s AND id=%s',
-                                     (self.center_id,fields['occurrence_id'])).fetchone()
-            if destination is None:
-                raise LookupError('Not found.')
-            return conn.execute('''SELECT create_student_enrollment(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS id''',
-                (self.center_id,fields['occurrence_id'],fields['first_name'],fields['last_name'],fields['parent_name'],
+            return conn.execute('''SELECT td17_create_enrollment(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) AS id''',
+                (self.center_id,fields['submission_id'],fields['occurrence_id'],fields['first_name'],fields['last_name'],fields['parent_name'],
                  fields['phone'],fields['email'],fields['tuition_amount'],fields['currency'],fields['language'])).fetchone()['id']
+
 
     def enrollment_receipt(self, identity):
         with self.connect() as conn:
