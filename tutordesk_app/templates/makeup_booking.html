@@ -1,0 +1,12 @@
+{% extends 'auth_base.html' %}{% block title %}Book makeup · TutorDesk{% endblock %}{% block content %}
+<a href="{{ url_for('center.makeups') }}">← Makeup lessons</a>
+<h1>{{ absence.first_name }} {{ absence.last_name }}</h1><p class="muted">Absence from {{ absence.class_name }} · {{ absence.starts_at }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}{% if message %}<p class="card" role="status">{{ message }}</p>{% endif %}
+{% set active = history|selectattr('status','in',['booked','completed'])|list %}
+{% if not active %}<div class="card"><h2>Choose a compatible lesson</h2><p>Same subject, level and Bac track. Availability is checked again when you confirm.</p>
+{% set available = candidates|selectattr('available_places','gt',0)|list %}
+{% if available %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><label for="occurrence_id">Class occurrence</label><select id="occurrence_id" name="occurrence_id" required>
+{% for c in available %}<option value="{{ c.occurrence_id }}">{{ c.class_name }} · {{ c.starts_at }} · {{ c.available_places }} places</option>{% endfor %}</select><button>Confirm makeup</button></form>
+{% else %}<p>Makeup pending. No compatible upcoming lesson has space.</p><form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Keep makeup pending</button></form>{% endif %}
+{% if candidates %}<details><summary>All compatible lessons</summary><ul>{% for c in candidates %}<li>{{ c.class_name }} · {{ c.starts_at }} · {{ c.available_places }} places</li>{% endfor %}</ul></details>{% endif %}</div>{% endif %}
+<div class="card"><h2>Makeup history for this absence</h2><table><thead><tr><th>Status</th><th>Class</th><th>Lesson</th></tr></thead><tbody>{% for m in history %}<tr><td>{{ m.status }}</td><td>{{ m.class_name or '—' }}</td><td>{{ m.starts_at or '—' }}</td></tr>{% else %}<tr><td colspan="3">Makeup pending. No booking yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

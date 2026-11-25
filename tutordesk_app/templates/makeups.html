@@ -1,0 +1,6 @@
+{% extends 'auth_base.html' %}{% block title %}Makeups · TutorDesk{% endblock %}{% block content %}
+<h1>Makeup lessons</h1><p class="muted">Choose a recorded absence to book a compatible lesson.</p>
+<div class="card scroll"><table><thead><tr><th>Student</th><th>Missed class</th><th>Lesson</th><th>Makeup</th><th></th></tr></thead><tbody>
+{% for a in absences %}<tr><td>{{ a.first_name }} {{ a.last_name }}</td><td>{{ a.class_name }}</td><td>{{ a.starts_at }}</td><td>{{ a.makeup_status or 'Makeup pending' }}</td><td><a href="{{ url_for('center.makeup_booking', identity=a.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="5">No recorded absences yet. Mark attendance as Absent first.</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

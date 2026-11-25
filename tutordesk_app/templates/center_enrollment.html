@@ -1,5 +1,7 @@
 {% extends 'auth_base.html' %}{% block content %}<h1>Enroll a student</h1><p>{{ g.staff.center_name }}</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}<section class="card"><form method="post">
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}<section class="card"><form method="post" data-save-kind="enrollment" data-save-scope="{{ g.staff.center_id }}:{{ g.staff.id }}">
+<input type="hidden" name="submission_id" value="{{ submission_id }}">
+{% include '_save_recovery.html' %}
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 {% for key,label in [('first_name','Student first name'),('last_name','Student last name'),('parent_name','Parent name')] %}
 <label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ values.get(key,'') }}" required>{% endfor %}
