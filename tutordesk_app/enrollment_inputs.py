@@ -1,6 +1,6 @@
 """TD-9 data operations, reusable from the team's future web framework."""
 from decimal import Decimal, InvalidOperation
-from uuid import UUID
+from uuid import UUID, uuid4
 
 
 class FormError(ValueError):
@@ -37,5 +37,9 @@ def parse_form(form):
     if not valid:
         raise FormError('tuition_amount','Agreed tuition must be positive: USD allows 2 decimals; LBP allows none.')
     values['tuition_amount'] = amount
+    try:
+        values['submission_id'] = UUID(str(form['submission_id'])) if form.get('submission_id') else uuid4()
+    except ValueError:
+        raise FormError('submission_id', 'Invalid submission ID. Reopen the form.') from None
     return values
 

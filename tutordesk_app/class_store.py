@@ -63,7 +63,7 @@ class ClassStore:
                   if form.get(key) is not None and str(form[key]).strip() != ''}
         try:
             with self.connect() as conn:
-                result = conn.execute('SELECT create_class(%s,%s,%s) AS r',
+                result = conn.execute('SELECT td17_create_class(%s,%s,%s) AS r',
                                       (self.center_id, submission_id, Jsonb(values))).fetchone()['r']
                 saved = result['class']
                 if result['created']:
