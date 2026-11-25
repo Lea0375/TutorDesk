@@ -20,7 +20,7 @@ def main():
     if not url:
         raise SystemExit('Set DATABASE_URL to a disposable TEST database. These checks are not for the shared dev database.')
     run('-m','pytest','tests','-q','--junitxml=test-results/foundation.xml')
-    for name in ('td3_acceptance.sql','td4_acceptance.sql','td9_acceptance.sql','td10_acceptance.sql'):
+    for name in ('td3_acceptance.sql','td4_acceptance.sql','td9_acceptance.sql','td10_acceptance.sql','td16_acceptance.sql','td17_acceptance.sql'):
         path=BASE/'db/tests'/name
         if not path.exists():
             print('Not in this branch: '+name,flush=True)
