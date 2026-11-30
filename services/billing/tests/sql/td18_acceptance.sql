@@ -135,19 +135,6 @@ SELECT pg_temp.expect_pay_error('NF-1 installment of another center',
   pg_temp.form('20','USD','cash', pg_temp.id('b100'), '20'), 'allocations[0].installment_id', 'not_found');
 SELECT pg_temp.expect_pay_error('NF-1 family of another center',
   pg_temp.form('20','USD','cash', pg_temp.id('usd60'), '20') || '{"family_id":"0000000b-0000-0000-0000-000000000f01"}', 'family_id', 'not_found');
--- Same submission id again (TD-19 will make this return the original receipt instead)
-DO $$
-DECLARE det TEXT;
-BEGIN
-    PERFORM record_payment('00000000-0000-0000-0000-00000000000a', '0000000a-0000-0000-0000-00000000aa01',
-                           pg_temp.form('10','USD','cash', pg_temp.id('usd40'), '10'), 'maya');
-    RAISE EXCEPTION 'FAIL  duplicate submission was recorded twice';
-EXCEPTION WHEN invalid_parameter_value THEN
-    GET STACKED DIAGNOSTICS det = PG_EXCEPTION_DETAIL;
-    IF det NOT LIKE '%duplicate_submission%' THEN RAISE EXCEPTION 'FAIL  duplicate submission: %', det; END IF;
-    RAISE NOTICE 'PASS  same submission id is never recorded twice';
-END $$;
-
 -- One payment split over two installments; LBP whole amounts work
 DO $$
 DECLARE r JSONB;

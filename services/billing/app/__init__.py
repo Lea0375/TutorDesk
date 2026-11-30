@@ -38,6 +38,9 @@ def create_app(database_url=None, jwt_secret=None):
         except pgerr.CheckViolation:
             return {'errors': [{'field': None, 'code': 'rule_violation',
                                 'message': 'This change breaks a billing rule'}]}, 422
+        except pgerr.UniqueViolation:                       # backstop: never reached via record_payment
+            return {'errors': [{'field': 'submission_id', 'code': 'busy',
+                                'message': 'This save is already in progress, please refresh'}]}, 409
         except pgerr.DeadlockDetected:
             return {'errors': [{'field': None, 'code': 'busy',
                                 'message': 'Someone saved at the same moment, please try again'}]}, 409
@@ -115,7 +118,11 @@ def create_app(database_url=None, jwt_secret=None):
                 a['amount'] = str(a['amount'])
         result, status = call('SELECT record_payment(%s, %s, %s, %s)',
                               (g.center_id, submission, Jsonb(form), g.staff_id))
-        return result, (201 if status == 200 else status)
+        if status != 200:
+            return result, status
+        # TD-19: 201 = recorded now; 200 = this submission was already recorded,
+        # here is the original receipt (nothing new was created).
+        return result, (201 if result.get('created') else 200)
 
     @app.get('/payments/<payment_id>')
     @require_role(*BILLING_ROLES)
