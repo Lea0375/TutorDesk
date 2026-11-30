@@ -1,0 +1,24 @@
+# Runs the Billing service alone on your laptop: docker compose up -d --build
+services:
+  billing-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: billing
+      POSTGRES_USER: billing
+      POSTGRES_PASSWORD: billing_dev_pw   # local dev only
+    ports: ["5434:5432"]
+    volumes: [billing_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U billing -d billing"]
+      interval: 5s
+      retries: 10
+  billing:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://billing:billing_dev_pw@billing-db:5432/billing
+      TUTORDESK_JWT_SECRET: local-dev-secret-change-me-0123456789abcdef
+    ports: ["8002:8000"]
+    depends_on:
+      billing-db: {condition: service_healthy}
+volumes:
+  billing_data:
