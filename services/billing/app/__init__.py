@@ -3,6 +3,7 @@
 Every request carries a sign-in token from the Identity service. The center
 comes from that token, never from the request body or URL (NF-1).
 """
+from datetime import date
 import json
 import os
 import uuid
@@ -133,6 +134,25 @@ def create_app(database_url=None, jwt_secret=None):
         with db() as conn:
             receipt = conn.execute('SELECT payment_receipt(%s, %s)', (g.center_id, pid)).fetchone()[0]
         return (receipt, 200) if receipt else ({'error': 'not found'}, 404)
+
+    # TD-20: what a family owes and what is overdue, per currency (FR-12, A3).
+    # ?as_of=YYYY-MM-DD shows the balance as it was on that date; default: today in Beirut.
+    @app.get('/families/<family_id>/balance')
+    @require_role(*BILLING_ROLES)
+    def family_balance(family_id):
+        fid = parse_uuid(family_id)
+        if fid is None:
+            return {'error': 'not found'}, 404
+        as_of = request.args.get('as_of')
+        if as_of is not None:
+            try:
+                as_of = date.fromisoformat(as_of)
+            except ValueError:
+                return {'errors': [{'field': 'as_of', 'code': 'invalid',
+                                    'message': 'Date must be YYYY-MM-DD'}]}, 422
+        with db() as conn:
+            balance = conn.execute('SELECT family_balance(%s, %s, %s)', (g.center_id, fid, as_of)).fetchone()[0]
+        return balance
 
     # A family's installments with what is left on each (FR-12)
     @app.get('/families/<family_id>/installments')
