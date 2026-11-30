@@ -52,13 +52,14 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+      - name: Image name (Docker names must be lowercase)
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/tutordesk-billing" >> "$GITHUB_ENV"
       - name: Build the Docker image
-        run: docker build -t ghcr.io/${{ github.repository_owner }}/tutordesk-billing:${{ github.sha }} services/billing
+        run: docker build -t "$IMAGE:${{ github.sha }}" services/billing
       - name: Push to GitHub Container Registry (main only)
         if: github.event_name == 'push'
         run: |
-          IMAGE=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/tutordesk-billing
-          docker tag ghcr.io/${{ github.repository_owner }}/tutordesk-billing:${{ github.sha }} $IMAGE:${{ github.sha }}
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
-          docker push $IMAGE:${{ github.sha }}
-          docker tag $IMAGE:${{ github.sha }} $IMAGE:latest && docker push $IMAGE:latest
+          docker push "$IMAGE:${{ github.sha }}"
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
