@@ -10,4 +10,4 @@ RUN useradd --uid 10001 billing && chown -R billing /service
 USER billing
 EXPOSE 8000
 # Applies new migrations (safe when several pods start), then serves the API.
-CMD ["sh", "-c", "python scripts/migrate.py && exec gunicorn --bind 0.0.0.0:8000 --workers 2 --access-logfile - 'app:create_app()'"]
+CMD ["sh", "-c", "python scripts/migrate.py && exec gunicorn --bind 0.0.0.0:${PORT:-8000} --workers 2 --access-logfile - 'app:create_app()'"]

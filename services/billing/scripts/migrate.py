@@ -10,12 +10,18 @@ import sys
 
 import psycopg
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.database import connect, schema  # noqa: E402
+
 MIGRATIONS = Path(__file__).resolve().parents[1] / 'migrations'
 
 
 def migrate(url, directory=MIGRATIONS):
     files = sorted(directory.glob('*.sql'))
-    with psycopg.connect(url, autocommit=True) as conn:
+    if schema():
+        with psycopg.connect(url, autocommit=True) as conn:
+            conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema()}"')
+    with connect(url, autocommit=True) as conn:
         conn.execute('''CREATE TABLE IF NOT EXISTS schema_migrations (
                             filename TEXT PRIMARY KEY, checksum TEXT NOT NULL,
                             applied_at TIMESTAMPTZ NOT NULL DEFAULT now())''')

@@ -13,6 +13,7 @@ from psycopg import errors as pgerr
 from psycopg.types.json import Jsonb
 
 from .auth import require_role
+from .database import connect
 
 BILLING_ROLES = ('owner', 'manager', 'billing')
 
@@ -25,7 +26,7 @@ def create_app(database_url=None, jwt_secret=None):
         raise RuntimeError('TUTORDESK_JWT_SECRET must be at least 32 characters')
 
     def db():
-        return psycopg.connect(app.config['DATABASE_URL'])
+        return connect(app.config['DATABASE_URL'])
 
     def call(sql, params):
         """Run one database function in its own transaction; map its errors to HTTP."""
