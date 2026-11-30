@@ -30,7 +30,8 @@ def migrate(url, directory=MIGRATIONS):
             done = dict(conn.execute('SELECT filename, checksum FROM schema_migrations').fetchall())
             for path in files:
                 sql = path.read_text(encoding='utf-8')
-                checksum = hashlib.sha256(sql.encode()).hexdigest()
+                # Ignore Windows vs Linux line endings, so a Git checkout never looks like an edit
+                checksum = hashlib.sha256(sql.replace('\r\n', '\n').encode()).hexdigest()
                 if path.name in done:
                     if done[path.name] != checksum:
                         raise SystemExit(f'{path.name} changed after it was applied. Add a new migration instead.')
