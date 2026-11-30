@@ -1,0 +1,65 @@
+# CI for the Billing service: runs on every push and pull request that touches it.
+name: billing-service
+on:
+  push:
+    branches: [main]
+    paths: ['services/billing/**', '.github/workflows/billing.yml']
+  pull_request:
+    paths: ['services/billing/**', '.github/workflows/billing.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/billing
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: billing
+          POSTGRES_PASSWORD: billing_ci_pw
+          POSTGRES_DB: billing
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U billing" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://billing:billing_ci_pw@localhost:5432/billing
+      TEST_DATABASE_URL: postgresql://billing:billing_ci_pw@localhost:5432/billing_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - name: Create test database
+        run: psql postgresql://billing:billing_ci_pw@localhost:5432/billing -c 'CREATE DATABASE billing_test'
+      - name: Apply migrations
+        run: python scripts/migrate.py
+      - name: SQL acceptance tests
+        run: |
+          for f in tests/sql/*.sql; do
+            psql "$DATABASE_URL" -q -P pager=off -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: API tests
+        run: python -m pytest -q tests
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name (Docker names must be lowercase)
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/tutordesk-billing" >> "$GITHUB_ENV"
+      - name: Build the Docker image
+        run: docker build -t "$IMAGE:${{ github.sha }}" services/billing
+      - name: Push to GitHub Container Registry (main only)
+        if: github.event_name == 'push'
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
