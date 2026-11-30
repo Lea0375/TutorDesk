@@ -1,0 +1,19 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('notice.review_title') }} · {{ family.parent_name }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<p><a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.back') }}</a></p>
+<h1>{{ t('notice.review_title') }}: {{ t('notice.kind.' ~ kind) }}</h1>
+{% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+<section class="card"><dl class="profile">
+<dt>{{ t('notice.recipient') }}</dt><dd data-recipient>{{ family.parent_name }}
+{% if family.phone %}<br><bdi dir="ltr">{{ family.phone }}</bdi>{% endif %}{% if family.email %}<br><bdi dir="ltr">{{ family.email }}</bdi>{% endif %}</dd>
+<dt>{{ t('notice.language') }}</dt><dd data-language="{{ language }}"><span lang="{{ language }}">{{ t('language.' ~ language) }}</span></dd>
+<dt>{{ t('notice.col_status') }}</dt><dd><span class="badge incomplete">{{ t('notice.status.draft') }}</span></dd>
+</dl>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label for="body">{{ t('notice.text') }}</label>
+<textarea id="body" name="body" rows="14" maxlength="4000" lang="{{ language }}" dir="{{ text_direction(language) }}" required style="width:100%;font:inherit;padding:10px">{{ body }}</textarea>
+<p class="hint">{{ t('notice.text_hint') }}</p>
+<div class="actions"><button>{{ t('notice.save_draft') }}</button>
+<a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.cancel') }}</a></div>
+</form></section>
+</div>{% endblock %}

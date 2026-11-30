@@ -1,0 +1,16 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('notice.list_title') }} · {{ family.parent_name }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<p><a href="{{ url_for('center.family_profile', identity=family.id) }}">{{ family.parent_name }}</a></p>
+<h1>{{ t('notice.list_title') }}</h1>
+<p class="muted">{{ t('notice.intro') }}</p>
+{% if kinds %}<div class="actions">{% for kind in kinds %}<a href="{{ url_for('center.new_notice', identity=family.id, kind=kind) }}">{{ t('notice.prepare_fee') if kind == 'fee' else t('notice.prepare_lesson') }}</a>{% endfor %}</div>{% endif %}
+<section class="card scroll"><table><thead><tr><th>{{ t('notice.col_created') }}</th><th>{{ t('notice.col_kind') }}</th>
+<th>{{ t('notice.col_language') }}</th><th>{{ t('notice.col_status') }}</th><th><span class="visually-hidden">{{ t('notice.open') }}</span></th></tr></thead><tbody>
+{% for n in notices %}<tr><td><bdi dir="ltr">{{ day(n.created_at) }}</bdi></td><td>{{ t('notice.kind.' ~ n.kind) }}</td>
+<td><span lang="{{ n.language }}">{{ t('language.' ~ n.language) }}</span></td>
+<td><span class="badge {{ 'ready' if n.status == 'sent' else 'incomplete' }}">{{ t('notice.status.' ~ n.status) }}</span></td>
+<td><a href="{{ url_for('center.notice_detail', identity=family.id, notice_id=n.id) }}">{{ t('notice.open') }}</a></td></tr>
+{% else %}<tr><td colspan="5">{{ t('notice.none') }}</td></tr>{% endfor %}
+</tbody></table></section>
+<p class="hint">{{ t('notice.status_note') }}</p>
+</div>{% endblock %}

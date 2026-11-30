@@ -1,6 +1,14 @@
-"""TD-12 translation catalogs. Python modules, so the package build includes them automatically."""
+"""TD-12 translation catalogs. Python modules, so the package build includes them automatically.
+
+Each language is the shared file (ar/en/fr.py) plus Sandro's billing_*.py file for
+TD-21/28/29/39. A key may live in only one of the two files (tests/test_translations.py).
+"""
 from .ar import TEXT as AR
 from .en import TEXT as EN
 from .fr import TEXT as FR
+from .billing_ar import TEXT as BILLING_AR
+from .billing_en import TEXT as BILLING_EN
+from .billing_fr import TEXT as BILLING_FR
 
-CATALOGS = {'en': EN, 'fr': FR, 'ar': AR}
+PARTS = {'en': (EN, BILLING_EN), 'fr': (FR, BILLING_FR), 'ar': (AR, BILLING_AR)}
+CATALOGS = {code: {**shared, **billing} for code, (shared, billing) in PARTS.items()}

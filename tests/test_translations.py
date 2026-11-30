@@ -140,3 +140,28 @@ def test_family_pages_use_direction_neutral_styles():
     styles = (i18n.TEMPLATE_DIR / '_family_styles.html').read_text(encoding='utf-8')
     assert 'left' not in styles and 'right' not in styles
     assert 'text-align:start' in styles
+
+
+# ---- TD-21/28/29/39: Sandro's billing_*.py files sit beside the shared language files.
+
+def test_billing_files_never_repeat_a_shared_key():
+    from tutordesk_app.translations import PARTS
+    for code, (shared, billing) in PARTS.items():
+        assert set(shared) & set(billing) == set(), f'{code}: key defined in both files'
+
+
+def test_no_text_uses_the_reserved_language_placeholder():
+    # translate(key, language=...) chooses the language, so {language} could never be filled.
+    for code in i18n.LANGUAGES:
+        assert [k for k, v in i18n.catalog(code).items() if '{language}' in v] == []
+
+
+def test_dynamic_billing_keys_exist():
+    # Built with ~ in templates, so the literal-key scan cannot see them.
+    needed = [f'channel.{c}' for c in ('cash', 'whish', 'omt')] + \
+             [f'notice.kind.{k}' for k in ('fee', 'lesson')] + \
+             [f'notice.status.{s}' for s in ('draft', 'sent')] + \
+             [f'language_name.{c}' for c in i18n.LANGUAGES] + \
+             [f'day.{d}' for d in ('sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday')]
+    for code in i18n.LANGUAGES:
+        assert [key for key in needed if key not in i18n.catalog(code)] == [], code

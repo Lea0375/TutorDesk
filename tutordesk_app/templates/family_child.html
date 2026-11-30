@@ -1,0 +1,7 @@
+{% extends 'auth_base.html' %}{% block title %}{{ child.first_name }} · {{ t('portal.title') }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<p><a href="{{ url_for('family_portal.dashboard') }}">{{ t('portal.back') }}</a></p>
+<h1>{{ child.first_name }} {{ child.last_name }}</h1>
+<section class="card" data-child="{{ child.id }}"><h2>{{ t('portal.classes') }}</h2>
+{% with classes=child.classes %}{% include '_family_classes.html' %}{% endwith %}</section>
+</div>{% endblock %}

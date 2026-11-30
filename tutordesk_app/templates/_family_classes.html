@@ -1,0 +1,6 @@
+{%- if classes -%}
+<div class="scroll"><table><thead><tr><th>{{ t('portal.col_class') }}</th><th>{{ t('portal.col_day') }}</th><th>{{ t('portal.col_time') }}</th></tr></thead><tbody>
+{% for c in classes %}<tr data-enrollment="{{ c.id }}"><td>{{ c.class_name }}</td><td>{{ t(day_keys[c.weekday]) }}</td>
+<td class="nowrap"><bdi dir="ltr">{{ t('portal.time_value', start=c.start_time.strftime('%H:%M'), end=c.end_time.strftime('%H:%M')) }}</bdi></td></tr>
+{% endfor %}</tbody></table></div>
+{%- else -%}<p class="muted">{{ t('portal.no_classes') }}</p>{%- endif -%}

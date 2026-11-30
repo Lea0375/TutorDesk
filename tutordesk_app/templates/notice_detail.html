@@ -1,0 +1,31 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('notice.detail_title') }} · {{ family.parent_name }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<p><a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.back') }}</a></p>
+<h1>{{ t('notice.kind.' ~ notice.kind) }}</h1>
+{% if flash_key %}<p class="notice" role="status">{{ t(flash_key) }}</p>{% endif %}
+{% if reasons %}<section class="warning" role="alert" data-blocked><strong>{{ t('notice.blocked_heading') }}</strong>
+<ul>{% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="card"><dl class="profile">
+<dt>{{ t('notice.col_status') }}</dt><dd data-status="{{ notice.status }}"><span class="badge {{ 'ready' if notice.status == 'sent' else 'incomplete' }}">{{ t('notice.status.' ~ notice.status) }}</span>
+{% if notice.sent_at %}<span class="hint">{{ t('notice.sent_on', date='') }}<bdi dir="ltr">{{ day(notice.sent_at) }}</bdi></span>{% endif %}</dd>
+<dt>{{ t('notice.recipient') }}</dt><dd>{{ notice.recipient_name }}
+{% if notice.recipient_phone %}<br><bdi dir="ltr">{{ notice.recipient_phone }}</bdi>{% endif %}{% if notice.recipient_email %}<br><bdi dir="ltr">{{ notice.recipient_email }}</bdi>{% endif %}</dd>
+<dt>{{ t('notice.language') }}</dt><dd><span lang="{{ notice.language }}">{{ t('language.' ~ notice.language) }}</span></dd>
+</dl>
+<label for="notice-text">{{ t('notice.text') }}</label>
+<textarea id="notice-text" rows="14" readonly lang="{{ notice.language }}" dir="{{ text_direction(notice.language) }}" style="width:100%;font:inherit;padding:10px">{{ notice.body }}</textarea>
+<div class="actions">
+<button type="button" data-copy-target="notice-text" data-copy-status="copy-status" data-done="{{ t('notice.copied') }}">{{ t('notice.copy') }}</button>
+<button type="button" data-share-target="notice-text">{{ t('notice.share') }}</button>
+{% if mailto %}<a href="{{ mailto }}">{{ t('notice.email') }}</a>{% endif %}
+<span id="copy-status" role="status" class="hint"></span>
+</div>
+{% if notice.status == 'draft' and can_send %}
+<form method="post" action="{{ url_for('center.mark_notice_sent', identity=family.id, notice_id=notice.id) }}">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<p class="hint">{{ t('notice.mark_sent_hint') }}</p>
+<button>{{ t('notice.mark_sent') }}</button></form>{% endif %}
+<p class="hint">{{ t('notice.status_note') }}</p>
+</section>
+</div>
+<script src="{{ url_for('static', filename='td_print.js') }}" defer></script>{% endblock %}

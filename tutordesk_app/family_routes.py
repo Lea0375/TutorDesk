@@ -67,3 +67,9 @@ def edit_family(identity):
             error = 'error.not_saved'
     return render_template('family_edit.html', family=family, values=values, error=error,
                            languages=LANGUAGES), 422 if error else 200
+
+
+# TD-21/TD-28 statement and TD-29 notices: more pages on the same center blueprint,
+# switched on here so no other module needs to change.
+from . import statement_routes  # noqa: E402,F401
+from . import notice_routes  # noqa: E402,F401

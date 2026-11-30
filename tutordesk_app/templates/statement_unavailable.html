@@ -1,0 +1,7 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('statement.unavailable_title') }} · TutorDesk{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<section class="warning" role="alert" data-statement-unavailable><h1>{{ t('statement.unavailable_title') }}</h1>
+<p>{{ t('statement.unavailable_body') }}</p></section>
+<div class="actions"><a href="{{ request.full_path.rstrip('?') }}">{{ t('statement.try_again') }}</a>
+<a href="{{ url_for('center.family_profile', identity=family_id) }}">{{ t('statement.back') }}</a></div>
+</div>{% endblock %}

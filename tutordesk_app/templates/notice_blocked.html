@@ -1,0 +1,8 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('notice.blocked_heading') }} · {{ family.parent_name }}{% endblock %}
+{% block content %}{% include '_family_styles.html' %}<div class="fam">
+<p><a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.back') }}</a></p>
+<h1>{{ t('notice.kind.' ~ kind) }}</h1>
+<section class="warning" role="alert" data-blocked><strong>{{ t('notice.blocked_heading') }}</strong>
+<ul>{% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}</ul></section>
+{% if g.staff.access_role in ['owner_manager','attendance_staff'] %}<div class="actions"><a href="{{ url_for('center.edit_family', identity=family.id) }}">{{ t('notice.fix_profile') }}</a></div>{% endif %}
+</div>{% endblock %}
