@@ -16,6 +16,7 @@ TEXT = {
     'overdue.never_converted': 'USD and LBP are shown separately and never converted or added together.',
     'overdue.none': 'No overdue balances',
     'overdue.none_detail': 'Every installment due before today has been paid.',
+    'overdue.back_balances': 'Back to family balances',
     'overdue.back': 'Back to overdue families',
     'overdue.details_lead': 'Balance as of {date} (Beirut date).',
     'overdue.contact': 'Contact',

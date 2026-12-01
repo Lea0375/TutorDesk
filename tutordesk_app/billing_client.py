@@ -68,6 +68,11 @@ def _http_get(url, headers):
         return error.code, body
 
 
+def billing_configured():
+    """True when this website should take money data from the Billing service (BILLING_URL is set)."""
+    return bool(current_app.config.get('BILLING_URL') or os.getenv('BILLING_URL', '').strip())
+
+
 def billing_get(staff, path, params=None):
     """GET a Billing endpoint as this staff member and return its JSON."""
     base = (current_app.config.get('BILLING_URL') or os.getenv('BILLING_URL', '')).rstrip('/')

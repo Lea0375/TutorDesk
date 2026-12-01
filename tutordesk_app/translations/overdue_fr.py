@@ -15,6 +15,7 @@ TEXT = {
     'overdue.never_converted': 'Les montants en USD et en LBP sont affichés séparément, jamais convertis ni additionnés.',
     'overdue.none': 'Aucun solde en retard',
     'overdue.none_detail': "Toutes les échéances antérieures à aujourd'hui ont été payées.",
+    'overdue.back_balances': 'Retour aux soldes des familles',
     'overdue.back': 'Retour aux familles en retard',
     'overdue.details_lead': 'Solde au {date} (date de Beyrouth).',
     'overdue.contact': 'Contact',

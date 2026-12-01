@@ -127,12 +127,16 @@ def edit_record(resource,identity):
 @bp.get('/billing')
 def billing():
     require_roles('owner_manager','billing_staff')
+    from .overdue_routes import billing_service_on,balances_page
+    if billing_service_on():return balances_page()   # money comes from the Billing service when it is configured
     return render_template('billing.html',families=g.center_data.billing())
 
 
 @bp.get('/billing/families/<uuid:identity>')
 def family_billing(identity):
     require_roles('owner_manager','billing_staff')
+    from .overdue_routes import billing_service_on,balance_details_page
+    if billing_service_on():return balance_details_page(identity,back='balances')
     details=g.center_data.family_billing(identity)
     if details is None:abort(404)
     return render_template('family_billing.html',**details)

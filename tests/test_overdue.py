@@ -57,6 +57,11 @@ class FakeNames:
             def family(self, family_id):
                 return self.families([family_id]).get(str(family_id))
 
+            def all_families(self):
+                if center != state.center:
+                    return []
+                return sorted((dict(v, id=k) for k, v in state.data.items()), key=lambda f: f['parent_name'])
+
             def students(self, ids):
                 return {str(i): state.student_names[str(i)] for i in ids if str(i) in state.student_names}
         return Bound()
@@ -237,6 +242,58 @@ def test_service_token_is_short_lived():
     assert claims == dict(claims, role='manager', iat=1_000_000, exp=1_000_060, iss='tutordesk-web')
 
 
+# ----- The "Billing" page (family balances) reads Billing once BILLING_URL is configured
+
+def test_billing_page_reads_billing_service(site):
+    app, repo, names, billing, family_id = site
+    unbilled = str(uuid4())
+    names.data[unbilled] = dict(parent_name='Zeina Aoun', phone=None, email=None)
+    billing.responses['/family-balances'] = (200, {'as_of': '2026-10-11', 'families': [
+        {'family_id': family_id, 'currencies': {'USD': {'outstanding': '70', 'overdue': '30'},
+                                                'LBP': {'outstanding': '1000000', 'overdue': '0'}}}]})
+    client = app.test_client()
+    signin(client, 'billing')
+    page = client.get('/billing')
+    assert page.status_code == 200
+    body = text(page)
+    assert 'Nour Khoury 70.00 1000000 30.00 0' in body          # USD owed, LBP owed, USD overdue, LBP overdue
+    assert 'Zeina Aoun 0.00 0 0.00 0' in body                    # a family with nothing billed shows zero
+    assert 'Overdue families' in body                           # link to the TD-24 list
+    assert any('/family-balances' in url for url, _ in billing.requests)
+
+
+def test_billing_family_details_read_billing_service(site):
+    app, repo, names, billing, family_id = site
+    billing.responses[f'/families/{family_id}/balance'] = (200, {
+        'as_of': '2026-10-11', 'family_id': family_id, 'currencies': {'USD': {'outstanding': '70', 'overdue': '30'}},
+        'installments': [{'installment_id': str(uuid4()), 'enrollment_id': str(uuid4()), 'student_id': str(uuid4()),
+                          'seq_no': 1, 'currency': 'USD', 'amount': '60', 'due_date': '2026-10-10',
+                          'allocated': '30', 'remaining': '30', 'is_overdue': True}]})
+    client = app.test_client()
+    signin(client, 'owner')
+    page = client.get(f'/billing/families/{family_id}')
+    assert page.status_code == 200 and 'USD 70.00' in text(page) and 'Back to family balances' in text(page)
+    assert client.get(f'/billing/families/{uuid4()}').status_code == 404
+
+
+def test_billing_page_unavailable_never_falls_back_to_old_figures(site):
+    app, repo, names, billing, family_id = site
+    billing.down = True
+    client = app.test_client()
+    signin(client, 'billing')
+    page = client.get('/billing')
+    assert page.status_code == 503 and 'Billing information unavailable' in text(page)
+
+
+def test_billing_page_without_billing_service_is_unchanged(site):
+    """No BILLING_URL: TD-5's page keeps reading the website's own tables (its own tests cover it)."""
+    app, repo, names, billing, family_id = site
+    app.config['BILLING_URL'] = ''
+    from tutordesk_app import overdue_routes
+    with app.test_request_context():
+        assert overdue_routes.billing_service_on() is False
+
+
 # --------------------------------------------------------------------------- Part 2: the real Billing service
 
 def load_billing_service():
@@ -332,6 +389,9 @@ def test_end_to_end_tc_6_2_then_tc_6_1_then_nf_7(stack):
     assert 'Nour Khoury' in page and 'USD 30.00' in page and 'USD 70.00' in page
     details = text(site.get(f'/billing/overdue/{family}'))
     assert 'Sara Khoury' in details and 'USD 60.00' in details and 'USD 40.00' in details
+
+    # The Billing page shows the same figures (USD owed 70.00, USD overdue 30.00)
+    assert 'Nour Khoury 70.00 0 30.00 0' in text(site.get('/billing'))
 
     # NF-7: the payment for the rest shows on the very next refresh, well within 5 seconds
     started = time.monotonic()
