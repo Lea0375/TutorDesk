@@ -30,8 +30,10 @@ TOKEN_SECONDS = 60
 ROLE_MAP = {'owner_manager': 'manager', 'billing_staff': 'billing', 'attendance_staff': 'attendance'}
 
 
-class BillingUnavailable(Exception):
-    """Billing could not answer. The message is for logs only, never for the page."""
+class BillingUnavailable(OSError):
+    """Billing could not answer. The message is for logs only, never for the page.
+    An OSError, like a lost database connection, so pages that already show
+    "unavailable" on connection problems (TD-21's statement, TC-6.4) do so here too."""
 
 
 class BillingNotFound(Exception):

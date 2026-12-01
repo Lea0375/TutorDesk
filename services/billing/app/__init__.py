@@ -174,6 +174,25 @@ def create_app(database_url=None, jwt_secret=None):
         with db() as conn:
             return conn.execute('SELECT family_balances(%s, %s)', (g.center_id, as_of)).fetchone()[0]
 
+    # Fee statement data for a period (website TD-21/TD-28): ?from=YYYY-MM-DD&to=YYYY-MM-DD
+    @app.get('/families/<family_id>/statement')
+    @require_role(*BILLING_ROLES)
+    def family_statement(family_id):
+        fid = parse_uuid(family_id)
+        if fid is None:
+            return {'error': 'not found'}, 404
+        try:
+            start = date.fromisoformat(request.args.get('from', ''))
+            end = date.fromisoformat(request.args.get('to', ''))
+        except ValueError:
+            return {'errors': [{'field': 'from/to', 'code': 'invalid',
+                                'message': 'Period must be from=YYYY-MM-DD&to=YYYY-MM-DD'}]}, 422
+        if end < start:
+            return {'errors': [{'field': 'to', 'code': 'before_start',
+                                'message': 'The period ends before it starts'}]}, 422
+        with db() as conn:
+            return conn.execute('SELECT family_statement(%s, %s, %s, %s)', (g.center_id, fid, start, end)).fetchone()[0]
+
     # TD-20: what a family owes and what is overdue, per currency (FR-12, A3).
     # ?as_of=YYYY-MM-DD shows the balance as it was on that date; default: today in Beirut.
     @app.get('/families/<family_id>/balance')

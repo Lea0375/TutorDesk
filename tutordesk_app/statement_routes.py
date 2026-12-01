@@ -16,7 +16,12 @@ log = logging.getLogger(__name__)
 
 
 def statement_store():
-    factory = current_app.config.get('STATEMENT_STORE_FACTORY', StatementStore)
+    factory = current_app.config.get('STATEMENT_STORE_FACTORY')
+    if factory is None:
+        # Money figures come from the Billing service once it is configured (BILLING_URL).
+        from .billing_client import billing_configured
+        from .billing_stores import BillingStatementStore
+        factory = BillingStatementStore if billing_configured() else StatementStore
     return factory(current_app.config['DATABASE_URL'], g.staff['center_id'])
 
 

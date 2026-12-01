@@ -85,6 +85,18 @@ def page(template, **values):
     return render_template(template, day=day, money=format_money, **values)
 
 
+@bp.errorhandler(BillingUnavailable)
+def billing_unavailable_anywhere(_error):
+    # Any signed-in page that needs Billing (e.g. a fee notice) says so, with no figures.
+    log.exception('Billing service unavailable')
+    return unavailable()
+
+
+@bp.errorhandler(BillingNotFound)
+def billing_not_found_anywhere(_error):
+    abort(404)
+
+
 def billing_service_on():
     """The Billing page takes money data from the Billing service once BILLING_URL is configured.
     Without it (older setups, unit tests) TD-5's page keeps reading the website's own tables."""
