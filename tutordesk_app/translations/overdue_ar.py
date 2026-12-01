@@ -15,6 +15,7 @@ TEXT = {
     'overdue.never_converted': 'تُعرض المبالغ بالدولار والليرة بشكل منفصل، ولا تُحوَّل ولا تُجمع أبدًا.',
     'overdue.none': 'لا توجد أرصدة متأخرة',
     'overdue.none_detail': 'تم دفع جميع الأقساط المستحقة قبل اليوم.',
+    'overdue.back_balances': 'العودة إلى أرصدة العائلات',
     'overdue.back': 'العودة إلى العائلات المتأخرة',
     'overdue.details_lead': 'الرصيد حتى تاريخ {date} (بتوقيت بيروت).',
     'overdue.contact': 'معلومات التواصل',

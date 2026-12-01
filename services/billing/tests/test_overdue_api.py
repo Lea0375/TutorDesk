@@ -90,3 +90,13 @@ def test_roles_centers_and_dates(setup):
     assert client.get('/overdue-families?as_of=2026-10-11', headers=headers(center=CENTER_B)).json['families'] == []
     assert client.get('/overdue-families?as_of=11-10-2026', headers=headers()).status_code == 422
     assert client.get('/overdue-families', headers=headers()).status_code == 200
+
+
+def test_family_balances_list(setup):
+    """The website's Billing page: every billed family, per currency."""
+    client, _ = setup
+    r = client.get('/family-balances?as_of=2026-10-09', headers=headers())
+    assert r.status_code == 200 and r.headers['Cache-Control'] == 'no-store'
+    assert r.json['families'] == [{'family_id': FAMILY, 'currencies': {'USD': {'outstanding': '100', 'overdue': '0'}}}]  # later payments not counted yet
+    assert client.get('/family-balances', headers=headers('attendance')).status_code == 403
+    assert client.get('/family-balances?as_of=2026-10-11', headers=headers(center=CENTER_B)).json['families'] == []

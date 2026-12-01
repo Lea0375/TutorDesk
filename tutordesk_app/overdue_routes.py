@@ -1,4 +1,5 @@
-"""TD-24: Overdue families list and family balance details.
+"""TD-24: Overdue families list and family balance details,
+plus the "Billing" page's family balances when the Billing service is configured.
 
 The numbers come from the Billing service (services/billing): GET /overdue-families
 and GET /families/<id>/balance, which apply TD-20's rule (remaining > 0 and due
@@ -16,9 +17,9 @@ from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
-from flask import abort, current_app, g, render_template
+from flask import abort, current_app, g, render_template, url_for
 
-from .billing_client import BillingNotFound, BillingUnavailable, billing_get, family_path
+from .billing_client import BillingNotFound, BillingUnavailable, billing_configured, billing_get, family_path
 from .center_routes import bp, require_roles
 from .statement import format_money
 
@@ -45,6 +46,11 @@ class OverdueNames:
                                     WHERE center_id = %s AND id = ANY(%s)''',
                                 (self.center_id, [UUID(str(i)) for i in ids])).fetchall()
         return {str(row['id']): row for row in rows}
+
+    def all_families(self):
+        with self.connect() as conn:
+            return conn.execute('''SELECT id, parent_name FROM families WHERE center_id = %s
+                                   ORDER BY parent_name, id''', (self.center_id,)).fetchall()
 
     def family(self, family_id):
         return self.families([family_id]).get(str(family_id))
@@ -79,6 +85,12 @@ def page(template, **values):
     return render_template(template, day=day, money=format_money, **values)
 
 
+def billing_service_on():
+    """The Billing page takes money data from the Billing service once BILLING_URL is configured.
+    Without it (older setups, unit tests) TD-5's page keeps reading the website's own tables."""
+    return billing_configured()
+
+
 def unavailable():
     return render_template('overdue_unavailable.html'), 503
 
@@ -102,6 +114,11 @@ def billing_overdue():
 @bp.get('/billing/overdue/<uuid:identity>')
 def billing_overdue_details(identity):
     require_roles(*BILLING_ROLES)
+    return balance_details_page(identity, back='overdue')
+
+
+def balance_details_page(identity, back):
+    """One family's balance from Billing. back: 'overdue' or 'balances' (which list to return to)."""
     try:
         family = names().family(identity)
     except psycopg.Error:
@@ -120,5 +137,27 @@ def billing_overdue_details(identity):
     installments = [dict(i, student=students.get(str(i['student_id'])), amount=Decimal(i['amount']),
                          allocated=Decimal(i['allocated']), remaining=Decimal(i['remaining']))
                     for i in balance.get('installments', [])]
-    return page('overdue_family.html', family=family, totals=totals,
-                           installments=installments, as_of=balance.get('as_of'))
+    back_link = (url_for('center.billing'), 'overdue.back_balances') if back == 'balances' else \
+        (url_for('center.billing_overdue'), 'overdue.back')
+    return page('overdue_family.html', family=family, totals=totals, installments=installments,
+                as_of=balance.get('as_of'), back_link=back_link)
+
+
+def balances_page():
+    """The Billing page: every family of the center, balances from Billing (zero when nothing is billed)."""
+    try:
+        data = billing_get(g.staff, '/family-balances')
+        families = names().all_families()
+    except (BillingUnavailable, BillingNotFound, psycopg.Error, KeyError, TypeError, ValueError):
+        log.exception('Family balances could not be loaded')
+        return unavailable()
+    billed = {str(f['family_id']): f.get('currencies', {}) for f in data.get('families', [])}
+
+    def value(family_id, currency, kind):
+        return Decimal(billed.get(str(family_id), {}).get(currency, {}).get(kind) or 0)
+
+    rows = [dict(id=f['id'], parent_name=f['parent_name'],
+                 usd_remaining=value(f['id'], 'USD', 'outstanding'), lbp_remaining=value(f['id'], 'LBP', 'outstanding'),
+                 usd_overdue=value(f['id'], 'USD', 'overdue'), lbp_overdue=value(f['id'], 'LBP', 'overdue'))
+            for f in families]
+    return render_template('billing.html', families=rows)

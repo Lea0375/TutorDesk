@@ -149,7 +149,7 @@ def create_app(database_url=None, jwt_secret=None):
     @app.after_request
     def no_caching(response):
         # Balances change with every payment: never let a browser or proxy show an old one (NF-7)
-        if request.path.startswith(('/overdue-families', '/families/')):
+        if request.path.startswith(('/overdue-families', '/family-balances', '/families/')):
             response.headers['Cache-Control'] = 'no-store'
         return response
 
@@ -163,6 +163,16 @@ def create_app(database_url=None, jwt_secret=None):
             return error
         with db() as conn:
             return conn.execute('SELECT overdue_families(%s, %s)', (g.center_id, as_of)).fetchone()[0]
+
+    # Every billed family's balance, per currency (the website's "Billing" page).
+    @app.get('/family-balances')
+    @require_role(*BILLING_ROLES)
+    def family_balances():
+        as_of, error = parse_as_of()
+        if error:
+            return error
+        with db() as conn:
+            return conn.execute('SELECT family_balances(%s, %s)', (g.center_id, as_of)).fetchone()[0]
 
     # TD-20: what a family owes and what is overdue, per currency (FR-12, A3).
     # ?as_of=YYYY-MM-DD shows the balance as it was on that date; default: today in Beirut.
