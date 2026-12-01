@@ -390,6 +390,14 @@ def test_end_to_end_tc_6_2_then_tc_6_1_then_nf_7(stack):
     details = text(site.get(f'/billing/overdue/{family}'))
     assert 'Sara Khoury' in details and 'USD 60.00' in details and 'USD 40.00' in details
 
+    # Sandro's fee statement (TD-21) shows the same figures, now from Billing
+    statement = text(site.get(f'/families/{family}/statement'))
+    assert 'USD 60.00' in statement and 'USD 40.00' in statement and 'USD 70.00' in statement and 'Sara Khoury' in statement
+
+    # Sandro's fee notice (TD-29), in the family's language (French), from the same Billing figures
+    notice = text(site.get(f'/families/{family}/notices/new/fee'))
+    assert 'USD 70.00' in notice and 'USD 30.00' in notice
+
     # The Billing page shows the same figures (USD owed 70.00, USD overdue 30.00)
     assert 'Nour Khoury 70.00 0 30.00 0' in text(site.get('/billing'))
 
@@ -399,3 +407,34 @@ def test_end_to_end_tc_6_2_then_tc_6_1_then_nf_7(stack):
     refreshed = text(site.get('/billing/overdue'))
     assert time.monotonic() - started < 5
     assert 'No overdue balances' in refreshed
+
+
+def test_statement_and_notice_when_billing_is_down(stack):
+    """TC-6.4: Billing unreachable -> Unavailable, no figures, never the old tables' numbers."""
+    def down(url, headers):
+        raise OSError('connection refused')
+    stack['site'].config['BILLING_TRANSPORT'] = down
+    site = stack['site'].test_client()
+    signin(site, 'billing')
+    family = stack['family']
+    statement = site.get(f'/families/{family}/statement')
+    assert statement.status_code == 503 and 'USD' not in text(statement)
+    notice = site.get(f'/families/{family}/notices/new/fee')
+    assert notice.status_code == 503 and 'Billing information unavailable' in text(notice)
+
+
+def test_statement_and_notice_use_billing_only_when_configured(site):
+    app, *_ = site
+    from tutordesk_app import notice_routes, statement_routes
+    from tutordesk_app.billing_stores import BillingNoticeStore, BillingStatementStore
+    from tutordesk_app.notice_store import NoticeStore
+    from tutordesk_app.statement_store import StatementStore
+    with app.test_request_context():
+        from flask import g
+        g.staff = {'center_id': uuid4()}
+        app.config['DATABASE_URL'] = 'postgresql://unused'
+        assert isinstance(statement_routes.statement_store(), BillingStatementStore)
+        assert isinstance(notice_routes.notice_store(), BillingNoticeStore)
+        app.config['BILLING_URL'] = ''
+        assert type(statement_routes.statement_store()) is StatementStore
+        assert type(notice_routes.notice_store()) is NoticeStore

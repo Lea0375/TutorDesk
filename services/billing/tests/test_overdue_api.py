@@ -100,3 +100,17 @@ def test_family_balances_list(setup):
     assert r.json['families'] == [{'family_id': FAMILY, 'currencies': {'USD': {'outstanding': '100', 'overdue': '0'}}}]  # later payments not counted yet
     assert client.get('/family-balances', headers=headers('attendance')).status_code == 403
     assert client.get('/family-balances?as_of=2026-10-11', headers=headers(center=CENTER_B)).json['families'] == []
+
+
+def test_family_statement_period(setup):
+    """Website fee statements: installments in a period, their payments, older unpaid per currency."""
+    client, _ = setup
+    r = client.get(f'/families/{FAMILY}/statement?from=2026-10-20&to=2026-10-31', headers=headers())
+    assert r.status_code == 200 and r.headers['Cache-Control'] == 'no-store'
+    assert [i['amount'] for i in r.json['installments']] == ['40']           # only the one due in the period
+    assert r.json['earlier'] == []                                             # the USD 60 one is fully paid
+    assert client.get(f'/families/{FAMILY}/statement?from=2026-10-31&to=2026-10-01',
+                      headers=headers()).status_code == 422
+    assert client.get(f'/families/{FAMILY}/statement?from=x', headers=headers()).status_code == 422
+    assert client.get(f'/families/{FAMILY}/statement?from=2026-10-01&to=2026-10-31',
+                      headers=headers('attendance')).status_code == 403

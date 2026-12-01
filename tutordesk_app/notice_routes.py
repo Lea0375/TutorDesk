@@ -16,7 +16,12 @@ DONE_MESSAGES = {'saved': 'notice.saved', 'sent': 'notice.marked_sent', 'already
 
 
 def notice_store():
-    factory = current_app.config.get('NOTICE_STORE_FACTORY', NoticeStore)
+    factory = current_app.config.get('NOTICE_STORE_FACTORY')
+    if factory is None:
+        # Fee notice amounts come from the Billing service once it is configured (BILLING_URL).
+        from .billing_client import billing_configured
+        from .billing_stores import BillingNoticeStore
+        factory = BillingNoticeStore if billing_configured() else NoticeStore
     return factory(current_app.config['DATABASE_URL'], g.staff['center_id'])
 
 
