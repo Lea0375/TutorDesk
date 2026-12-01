@@ -1,0 +1,14 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('overdue.title') }} · TutorDesk{% endblock %}{% block content %}{% include '_overdue_styles.html' %}
+<div class="od-head"><div><h1>{{ t('overdue.title') }}</h1>
+<p class="muted">{{ t('overdue.lead', date=day(as_of)) }}</p></div>
+<div class="od-actions"><a class="btn" href="{{ url_for('center.billing') }}">{{ t('overdue.all_balances') }}</a>
+<a class="btn primary" href="{{ url_for('center.billing_overdue') }}">{{ t('overdue.refresh') }}</a></div></div>
+{% if rows %}<section class="card scroll"><table class="od-table"><thead><tr><th>{{ t('overdue.col_family') }}</th><th>{{ t('overdue.col_overdue') }}</th>
+<th>{{ t('overdue.col_outstanding') }}</th><th>{{ t('overdue.col_installments') }}</th><th>{{ t('overdue.col_since') }}</th></tr></thead><tbody>
+{% for row in rows %}<tr><td data-label="{{ t('overdue.col_family') }}">{% if row.family %}<a href="{{ url_for('center.billing_overdue_details', identity=row.family_id) }}">{{ row.family.parent_name }}</a>{% else %}<span class="muted">{{ t('overdue.unknown_family') }}</span>{% endif %}</td>
+<td data-label="{{ t('overdue.col_overdue') }}"><span class="stack">{% for cur, value in row.overdue %}<span class="pill overdue amt"><bdi>{{ money(value, cur) }}</bdi></span>{% endfor %}</span></td>
+<td data-label="{{ t('overdue.col_outstanding') }}"><span class="stack">{% for cur, value in row.outstanding %}<span class="amt"><bdi>{{ money(value, cur) }}</bdi></span>{% endfor %}</span></td>
+<td data-label="{{ t('overdue.col_installments') }}">{{ row.count }}</td><td data-label="{{ t('overdue.col_since') }}"><bdi>{{ day(row.since) }}</bdi></td></tr>{% endfor %}</tbody></table>
+<p class="muted"><small>{{ t('overdue.never_converted') }}</small></p></section>
+{% else %}<section class="card empty"><strong>{{ t('overdue.none') }}</strong><span class="muted">{{ t('overdue.none_detail') }}</span></section>{% endif %}
+{% endblock %}

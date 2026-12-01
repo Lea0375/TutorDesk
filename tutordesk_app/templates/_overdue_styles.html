@@ -1,0 +1,28 @@
+<style>
+.od-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.od-head p{margin:0}
+.od-actions{display:flex;flex-wrap:wrap;gap:10px}
+.od-actions a.btn{display:inline-block;font-weight:600;border-radius:9px;padding:9px 16px;text-decoration:none;border:1px solid var(--line-2);color:var(--ink-2);background:var(--card)}
+.od-actions a.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.od-actions a.btn:hover{background:var(--bg)}.od-actions a.btn.primary:hover{background:var(--brand-2)}
+.amt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.overdue{background:var(--bad-soft);color:var(--bad)}.pill.open{background:#eeebf4;color:var(--ink-2)}.pill.paid{background:var(--ok-soft);color:var(--ok)}
+.stack{display:flex;flex-direction:column;gap:2px}
+.empty{text-align:center;padding:36px 12px}
+.empty strong{display:block;font-size:18px;margin-bottom:4px;color:var(--ok)}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0}
+.total{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.total .cur{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.total .row{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+.total .row.bad strong{color:var(--bad)}
+tr.is-overdue td{background:#fffafa}
+/* Phones: each row becomes a small card with its labels, so nothing is cut off */
+@media (max-width:720px){.od-table thead{display:none}
+  .od-table tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .od-table tbody tr:last-child{border-bottom:0}
+  .od-table td{border:0;padding:0}.od-table td:first-child{grid-column:1/-1;font-weight:600}
+  .od-table td[data-label]::before{content:attr(data-label);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .od-table td:first-child::before{display:none}tr.is-overdue td{background:none}
+  .od-actions{width:100%}.od-actions a.btn{flex:1;text-align:center}}
+</style>

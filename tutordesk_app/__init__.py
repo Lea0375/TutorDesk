@@ -36,6 +36,7 @@ def create_app(test_config=None):
     from . import class_routes  # noqa: F401  TD-6/TD-7 class setup pages join the center blueprint
     from . import makeup_routes  # TD-16 makeup booking
     from . import recovery_routes  # TD-17 lost save response reconciliation
+    from . import overdue_routes  # noqa: F401  TD-24 overdue list, numbers from the Billing service
     init_center_routes(app)
 
     @app.get('/')

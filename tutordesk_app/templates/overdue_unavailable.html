@@ -1,0 +1,5 @@
+{% extends 'auth_base.html' %}{% block content %}{% include '_overdue_styles.html' %}
+<section class="card empty"><strong style="color:var(--bad)">{{ t('overdue.unavailable_title') }}</strong>
+<p class="muted">{{ t('overdue.unavailable_text') }}</p>
+<div class="od-actions" style="justify-content:center"><a class="btn primary" href="{{ request.path }}">{{ t('overdue.try_again') }}</a></div></section>
+{% endblock %}
