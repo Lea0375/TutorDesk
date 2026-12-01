@@ -1,0 +1,92 @@
+"""How the website talks to the Billing service (services/billing).
+
+The website is the only part the browser sees. For each page it asks Billing
+over HTTP, as the signed-in staff member: it signs a short-lived token
+(HS256, shared TUTORDESK_JWT_SECRET) carrying that person's center and role.
+The center always comes from the server-side session (TD-5), never the browser.
+
+Settings (environment variables):
+  BILLING_URL           e.g. https://tutordesk-billing.onrender.com
+  TUTORDESK_JWT_SECRET  the same secret the Billing service uses (32+ characters)
+
+If Billing is not configured, unreachable, slow or answers with an error, the
+caller gets BillingUnavailable and shows an "unavailable" page: never old figures.
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
+
+from flask import current_app
+
+TIMEOUT_SECONDS = 5
+TOKEN_SECONDS = 60
+# Website roles (TD-4) -> Billing service roles. Anything else gets no Billing access.
+ROLE_MAP = {'owner_manager': 'manager', 'billing_staff': 'billing', 'attendance_staff': 'attendance'}
+
+
+class BillingUnavailable(Exception):
+    """Billing could not answer. The message is for logs only, never for the page."""
+
+
+class BillingNotFound(Exception):
+    pass
+
+
+def _b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
+
+
+def service_token(staff, secret, now=None):
+    """A signed token for one request, valid for 60 seconds."""
+    now = int(now if now is not None else time.time())
+    header = {'alg': 'HS256', 'typ': 'JWT'}
+    claims = {'sub': str(staff['id']), 'center_id': str(staff['center_id']),
+              'role': ROLE_MAP.get(staff.get('access_role'), 'none'),
+              'iss': 'tutordesk-web', 'iat': now, 'exp': now + TOKEN_SECONDS}
+    signing_input = _b64(json.dumps(header, separators=(',', ':')).encode()) + '.' + \
+        _b64(json.dumps(claims, separators=(',', ':')).encode())
+    signature = hmac.new(secret.encode(), signing_input.encode(), hashlib.sha256).digest()
+    return signing_input + '.' + _b64(signature)
+
+
+def _http_get(url, headers):
+    """Default transport: (status, parsed JSON). Tests replace it with BILLING_TRANSPORT."""
+    try:
+        with urlopen(Request(url, headers=headers), timeout=TIMEOUT_SECONDS) as response:
+            return response.status, json.loads(response.read() or b'null')
+    except HTTPError as error:
+        try:
+            body = json.loads(error.read() or b'null')
+        except ValueError:
+            body = None
+        return error.code, body
+
+
+def billing_get(staff, path, params=None):
+    """GET a Billing endpoint as this staff member and return its JSON."""
+    base = (current_app.config.get('BILLING_URL') or os.getenv('BILLING_URL', '')).rstrip('/')
+    secret = current_app.config.get('BILLING_JWT_SECRET') or os.getenv('TUTORDESK_JWT_SECRET', '')
+    if not base or len(secret) < 32:
+        raise BillingUnavailable('BILLING_URL or TUTORDESK_JWT_SECRET is not configured')
+    query = ('?' + urlencode({k: v for k, v in (params or {}).items() if v is not None})) if params else ''
+    headers = {'Authorization': 'Bearer ' + service_token(staff, secret), 'Accept': 'application/json'}
+    transport = current_app.config.get('BILLING_TRANSPORT', _http_get)
+    try:
+        status, body = transport(base + path + query, headers)
+    except (URLError, OSError, ValueError) as error:
+        raise BillingUnavailable(f'Billing request failed: {type(error).__name__}') from None
+    if status == 404:
+        raise BillingNotFound(path)
+    if status != 200 or not isinstance(body, dict):
+        raise BillingUnavailable(f'Billing answered {status}')
+    return body
+
+
+def family_path(family_id, suffix):
+    return f'/families/{quote(str(family_id))}/{suffix}'

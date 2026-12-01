@@ -9,6 +9,11 @@ from .fr import TEXT as FR
 from .billing_ar import TEXT as BILLING_AR
 from .billing_en import TEXT as BILLING_EN
 from .billing_fr import TEXT as BILLING_FR
+from .overdue_ar import TEXT as OVERDUE_AR
+from .overdue_en import TEXT as OVERDUE_EN
+from .overdue_fr import TEXT as OVERDUE_FR
 
 PARTS = {'en': (EN, BILLING_EN), 'fr': (FR, BILLING_FR), 'ar': (AR, BILLING_AR)}
-CATALOGS = {code: {**shared, **billing} for code, (shared, billing) in PARTS.items()}
+# Lea's TD-24 text sits in its own overdue_*.py files (tests/test_overdue.py checks it never repeats a key).
+OVERDUE = {'en': OVERDUE_EN, 'fr': OVERDUE_FR, 'ar': OVERDUE_AR}
+CATALOGS = {code: {**shared, **billing, **OVERDUE[code]} for code, (shared, billing) in PARTS.items()}

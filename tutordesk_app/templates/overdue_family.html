@@ -1,0 +1,19 @@
+{% extends 'auth_base.html' %}{% block title %}{{ family.parent_name }} · TutorDesk{% endblock %}{% block content %}{% include '_overdue_styles.html' %}
+<p><a href="{{ url_for('center.billing_overdue') }}">← {{ t('overdue.back') }}</a></p>
+<div class="od-head"><div><h1>{{ family.parent_name }}</h1>
+<p class="muted">{{ t('overdue.details_lead', date=day(as_of)) }}</p>
+<p class="muted"><small>{{ t('overdue.contact') }}: {% if family.phone or family.email %}<bdi>{{ family.phone or '' }}</bdi>{% if family.phone and family.email %} · {% endif %}<bdi>{{ family.email or '' }}</bdi>{% else %}{{ t('overdue.no_contact') }}{% endif %}</small></p></div>
+<div class="od-actions"><a class="btn" href="{{ url_for('center.family_statement', identity=family.id) }}">{{ t('overdue.statement') }}</a>
+<a class="btn primary" href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('overdue.prepare_reminder') }}</a></div></div>
+{% if totals %}<div class="totals">{% for cur, owed, overdue in totals %}<div class="total"><div class="cur">{{ cur }}</div>
+<div class="row"><span>{{ t('overdue.total_owed') }}</span><strong class="amt"><bdi>{{ money(owed, cur) }}</bdi></strong></div>
+<div class="row{% if overdue > 0 %} bad{% endif %}"><span>{{ t('overdue.total_overdue') }}</span><strong class="amt"><bdi>{{ money(overdue, cur) }}</bdi></strong></div></div>{% endfor %}</div>{% endif %}
+<section class="card scroll"><h2>{{ t('overdue.installments') }}</h2><table class="od-table"><thead><tr><th>{{ t('overdue.col_student') }}</th><th>{{ t('overdue.col_due') }}</th>
+<th>{{ t('overdue.col_amount') }}</th><th>{{ t('overdue.col_paid') }}</th><th>{{ t('overdue.col_remaining') }}</th><th>{{ t('overdue.col_status') }}</th></tr></thead><tbody>
+{% for item in installments %}<tr{% if item.is_overdue %} class="is-overdue"{% endif %}><td data-label="{{ t('overdue.col_student') }}">{{ item.student or '—' }}</td><td data-label="{{ t('overdue.col_due') }}"><bdi>{{ day(item.due_date) }}</bdi></td>
+<td class="amt" data-label="{{ t('overdue.col_amount') }}"><bdi>{{ money(item.amount, item.currency) }}</bdi></td><td class="amt" data-label="{{ t('overdue.col_paid') }}"><bdi>{{ money(item.allocated, item.currency) }}</bdi></td>
+<td class="amt" data-label="{{ t('overdue.col_remaining') }}"><bdi>{{ money(item.remaining, item.currency) }}</bdi></td>
+<td data-label="{{ t('overdue.col_status') }}">{% if item.is_overdue %}<span class="pill overdue">{{ t('overdue.status_overdue') }}</span>{% elif item.remaining > 0 %}<span class="pill open">{{ t('overdue.status_open') }}</span>{% else %}<span class="pill paid">{{ t('overdue.status_paid') }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">{{ t('overdue.no_installments') }}</td></tr>{% endfor %}</tbody></table>
+<p class="muted"><small>{{ t('overdue.never_converted') }}</small></p></section>
+{% endblock %}
