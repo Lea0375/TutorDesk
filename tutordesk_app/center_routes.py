@@ -76,6 +76,19 @@ def resource_allowed(resource):
     if resource in FINANCIAL:require_roles('owner_manager','billing_staff')
 
 
+@bp.get('/api/search')
+def search():
+    resource=request.args.get('resource','families')
+    if resource not in ('families','students','classes'):abort(400)
+    query=request.args.get('q','').strip()
+    if not query or len(query)>200:abort(400)
+    try:
+        limit=int(request.args.get('limit','20'))
+        if not 1<=limit<=100:raise ValueError
+    except ValueError:abort(400)
+    return jsonify(items=g.center_data.search_records(resource,query,limit))
+
+
 @bp.get('/api/<resource>')
 def records(resource):
     resource_allowed(resource)

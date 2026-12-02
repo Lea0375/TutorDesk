@@ -1,0 +1,70 @@
+# Dedicated fictional demo stack. Does not use the team's existing database volumes.
+name: tutordesk-reference-demo
+services:
+  app-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tutordesk
+      POSTGRES_DB: tutordesk_demo
+      POSTGRES_PASSWORD: ${DEMO_DATABASE_PASSWORD:?Set DEMO_DATABASE_PASSWORD privately}
+    volumes: [app_demo_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U tutordesk -d tutordesk_demo']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  billing-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: billing
+      POSTGRES_DB: billing_demo
+      POSTGRES_PASSWORD: ${DEMO_DATABASE_PASSWORD:?Set DEMO_DATABASE_PASSWORD privately}
+    volumes: [billing_demo_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U billing -d billing_demo']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  billing:
+    build: services/billing
+    environment:
+      DATABASE_URL: postgresql://billing:${DEMO_DATABASE_PASSWORD}@billing-db:5432/billing_demo
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET:?Set a private shared secret of at least 32 characters}
+    depends_on:
+      billing-db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@app-db:5432/tutordesk_demo
+      TUTORDESK_SECRET_KEY: ${TUTORDESK_SECRET_KEY:?Set a private session secret of at least 32 characters}
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
+      BILLING_URL: http://billing:8000
+      TUTORDESK_HTTPS: '0' # Local HTTP only. Set 1 at an HTTPS host.
+    ports: ['127.0.0.1:5000:5000']
+    depends_on:
+      app-db: {condition: service_healthy}
+      billing: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health/ready')"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  seed:
+    build: .
+    profiles: [setup]
+    entrypoint: [python, scripts/seed_reference.py, --allow-demo-seed]
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@app-db:5432/tutordesk_demo
+      BILLING_DATABASE_URL: postgresql://billing:${DEMO_DATABASE_PASSWORD}@billing-db:5432/billing_demo
+      TUTORDESK_DEMO_PASSWORD: ${TUTORDESK_DEMO_PASSWORD:?Set a private demo password of 12–256 characters}
+    depends_on:
+      web: {condition: service_healthy}
+      billing: {condition: service_healthy}
+volumes:
+  app_demo_data:
+  billing_demo_data:

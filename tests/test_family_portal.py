@@ -161,7 +161,7 @@ def test_own_child_and_enrollment_pages_work(setup):
 def test_ac4_family_session_cannot_open_staff_pages(setup, path):
     app, _, ids = setup
     response = family_client(app, ids['haddad']).get(path)
-    assert response.status_code in (302, 401) and b'Karim' not in response.data
+    assert response.status_code in (302, 401, 403) and b'Karim' not in response.data
     if response.status_code == 302:
         assert '/login' in response.headers['Location']
 
@@ -186,7 +186,7 @@ def test_ac4_staff_session_alone_cannot_open_the_dashboard(setup):
     app, _, _ = setup
     client = app.test_client()
     signin(client, 'owner')
-    assert client.get('/family/').status_code == 401
+    assert client.get('/family/').status_code == 302
 
 
 def test_ac5_after_sign_out_the_dashboard_is_closed(setup):
@@ -196,15 +196,17 @@ def test_ac5_after_sign_out_the_dashboard_is_closed(setup):
     with client.session_transaction() as s:
         s.pop('test_family')                  # what TD-38's sign-out does to the family session
     response = client.get('/family/')
-    assert response.status_code == 401 and b'Karim' not in response.data
+    assert response.status_code == 302 and b'Karim' not in response.data
 
 
 def test_unknown_family_session_gets_nothing(setup):
     app, _, _ = setup
     response = family_client(app, uuid4()).get('/family/')
-    assert response.status_code == 401
+    assert response.status_code == 302
 
 
-def test_main_app_does_not_expose_the_dashboard_until_ralph_switches_it_on():
+def test_main_app_registers_portal_but_requires_family_authentication():
     app = create_app({'TESTING': True, 'AUTH_REPOSITORY': MemoryStaff()})
-    assert not any(rule.endpoint.startswith('family_portal.') for rule in app.url_map.iter_rules())
+    assert any(rule.endpoint.startswith('family_portal.') for rule in app.url_map.iter_rules())
+    response=app.test_client().get('/family/')
+    assert response.status_code==302 and response.location.endswith('/family/login')

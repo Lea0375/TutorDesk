@@ -200,3 +200,5 @@ TEXT = {
     'att.practice_hint': 'Opens a lesson today with 20 made-up students, all Unmarked. Use it for the usability test. Press it again before each new tester to start fresh.',
     'att.practice_button': 'Open practice roster',
 }
+
+TEXT.update({'family_access.title': 'Family sign-in', 'family_access.intro': 'Use the account provided by your tutoring center. No email verification is required.', 'family_access.username': 'Sign-in name or email', 'family_access.password': 'Password', 'family_access.signin': 'Sign in', 'family_access.staff': 'Staff sign-in', 'family_access.manage': 'Manage family login', 'family_access.provision_help': 'Create or replace this family’s credentials. Replacing credentials signs out existing sessions. Share the details privately with the parent.', 'family_access.validation': 'Use a unique sign-in name (3–128 letters, numbers, . _ @ + or -) and a password of 12–256 characters.', 'family_access.save_failed': 'Account could not be saved. Check the details or choose another sign-in name.', 'family_access.save': 'Save family login', 'family_access.failure': 'Sign-in failed. Check your credentials and try again.'})
