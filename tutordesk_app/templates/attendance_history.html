@@ -1,0 +1,16 @@
+{% extends 'auth_base.html' %}{% block title %}{{ student.first_name }} {{ student.last_name }} · {{ t('att.history_title') }}{% endblock %}
+{% block content %}{% include '_attendance_styles.html' %}<div class="att">
+{% if student.family_id %}<a class="back" href="{{ url_for('center.family_profile', identity=student.family_id) }}">{{ student.parent_name }}</a>{% endif %}
+<div class="head"><div><h1>{{ student.first_name }} {{ student.last_name }}</h1><p class="sub">{{ t('att.history_title') }}</p></div>
+<div class="tally"><span class="p">{{ t('att.n_present', count=summary.present) }}</span><span class="a">{{ t('att.n_absent', count=summary.absent) }}</span><span class="u">{{ t('att.n_unmarked', count=summary.unmarked) }}</span></div></div>
+<section class="card scroll"><table><thead><tr><th>{{ t('att.col_lesson') }}</th><th>{{ t('att.col_class') }}</th><th>{{ t('att.col_status') }}</th><th>{{ t('att.col_makeup') }}</th></tr></thead><tbody>
+{% for l in lessons %}<tr><td><bdi dir="ltr">{{ l.starts_at|center_time(l.timezone) }}</bdi></td>
+<td><a href="{{ url_for('center.roster', occurrence=l.occurrence_id) }}">{{ l.class_name }}</a>{% if l.makeup_guest %}<span class="guest">{{ t('att.makeup_guest') }}</span>{% endif %}</td>
+<td><span class="chip {{ l.status }}">{{ t('status_' ~ l.status) }}</span></td>
+<td>{% if l.status == 'absent' %}{% if l.makeup_status in ['booked','completed'] %}<span class="mk">{% if l.makeup_status == 'completed' %}{{ t('att.mk_completed') }}{% else %}{{ t('att.mk_booked') }}{% endif %}<small><bdi dir="ltr">{{ l.makeup_starts_at|center_time(l.timezone) }}</bdi> · {{ l.makeup_class }}</small></span>
+{% elif l.makeup_status == 'cancelled' %}<span class="mk">{{ t('att.mk_cancelled') }}</span>
+{% else %}<span class="mk pending">{{ t('att.mk_pending') }}</span>{% endif %}
+{% if l.attendance_id %}<br><a href="{{ url_for('center.makeup_booking', identity=l.attendance_id) }}">{{ t('att.open_makeup') }}</a>{% endif %}
+{% else %}<span class="muted">—</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">{{ t('att.history_empty') }}</td></tr>{% endfor %}
+</tbody></table></section></div>{% endblock %}

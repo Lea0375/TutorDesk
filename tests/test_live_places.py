@@ -4,6 +4,7 @@ The race itself is enforced by TD-10's database lock; these tests check what sta
 """
 import os
 import threading
+from datetime import date, timedelta
 from uuid import uuid4
 import psycopg
 import pytest
@@ -66,7 +67,8 @@ def center():
     app = create_app({'TESTING': True, 'SECRET_KEY': 'test-cookie-key', 'AUTH_REPOSITORY': repo})
     row, _ = ClassStore(url, center_id).create_class(uuid4(), dict(
         name='Last seat class', max_enrollment='1', weekday='1', start_time='16:00', end_time='18:00',
-        start_date='2027-01-04', end_date='2027-01-25'))
+        start_date=(date.today() + timedelta(days=14)).isoformat(),
+        end_date=(date.today() + timedelta(days=42)).isoformat()))
     with psycopg.connect(url) as conn:
         occurrence = conn.execute('SELECT id FROM class_occurrences WHERE class_id=%s ORDER BY starts_at LIMIT 1',
                                   (row['id'],)).fetchone()[0]

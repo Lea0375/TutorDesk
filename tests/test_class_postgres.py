@@ -6,6 +6,7 @@ TC-2.2  Capacity 0, -1, 2.5 or a missing schedule: Save rejected, field named, n
 EX-2.3  A retried Save returns the class already created, with no duplicate.
 """
 import os
+from datetime import date, timedelta
 from uuid import uuid4
 import psycopg
 import pytest
@@ -16,11 +17,15 @@ from tutordesk_app.class_store import ClassFormError, ClassStore
 from tutordesk_app.class_templates import EXAM_PERIODS, TRACKS
 from test_auth import PASSWORD, csrf, signin
 
+# Always a Monday at least a week ahead: availability only counts students enrolled on or
+# before each lesson's date, so fixed calendar dates break once they are in the past.
+NEXT_MONDAY = date.today() + timedelta(days=7 + (7 - date.today().weekday()) % 7)
+
 pytestmark = pytest.mark.skipif(not os.getenv('DATABASE_URL'), reason='Requires real PostgreSQL with migrations 001-007.')
 
 FORM = dict(name='Bac class', subject='Biology', level='Grade 12', bac_track='life_sciences',
             exam_period='first_session', max_enrollment='20', weekday='1', start_time='16:00',
-            end_time='18:00', start_date='2026-11-16', end_date='')
+            end_time='18:00', start_date=NEXT_MONDAY.isoformat(), end_date='')
 
 
 @pytest.fixture
@@ -91,12 +96,12 @@ def test_tc21_each_track_retains_values_and_shows_2_places_with_18_booked(center
 def test_sessions_fall_on_the_chosen_weekday_in_beirut_time(centers):
     _, url, data = centers
     center = data['A']['center']
-    row, _ = ClassStore(url, center).create_class(uuid4(), dict(FORM, weekday='3', start_date='2026-11-16',
-                                                                  end_date='2026-12-31'))
+    row, _ = ClassStore(url, center).create_class(uuid4(), dict(FORM, weekday='3', start_date=NEXT_MONDAY.isoformat(),
+                                                                  end_date=(NEXT_MONDAY + timedelta(days=44)).isoformat()))
     with psycopg.connect(url) as conn:
         starts = conn.execute('''SELECT (starts_at AT TIME ZONE 'Asia/Beirut') FROM class_occurrences
             WHERE class_id=%s ORDER BY starts_at''', (row['id'],)).fetchall()
-    assert len(starts) == 7 == row['sessions']        # Wednesdays 18 Nov .. 30 Dec 2026
+    assert len(starts) == 7 == row['sessions']        # 7 Wednesdays in the 45 days from a Monday
     assert all(s[0].isoweekday() == 3 and s[0].strftime('%H:%M') == '16:00' for s in starts)
 
 
