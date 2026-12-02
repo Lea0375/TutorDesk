@@ -1,0 +1,49 @@
+# TD-27 restart persistence test (NF-2, TN-2): the website, the Billing service and
+# PostgreSQL together, as on Render. Used by scripts/restart_check.py and by CI.
+#
+#   docker compose -f compose.restart.yaml up -d --build
+#   python scripts/restart_check.py
+#   docker compose -f compose.restart.yaml down -v
+#
+# Local test values only: never reuse these passwords or secrets anywhere real.
+name: tutordesk-restart-check
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tutordesk
+      POSTGRES_USER: tutordesk
+      POSTGRES_PASSWORD: restart_check_pw
+      TZ: Asia/Beirut
+    ports: ["127.0.0.1:5441:5432"]
+    volumes: [restart_check_data:/var/lib/postgresql/data]   # the data that must survive
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutordesk -d tutordesk"]
+      interval: 2s
+      retries: 30
+  billing:
+    build: services/billing
+    environment:
+      DATABASE_URL: postgresql://tutordesk:restart_check_pw@db:5432/tutordesk
+      BILLING_DB_SCHEMA: billing                                # its own schema, as on Render
+      TUTORDESK_JWT_SECRET: restart-check-jwt-secret-0123456789abcdef
+    ports: ["127.0.0.1:8041:8000"]
+    depends_on: {db: {condition: service_healthy}}
+    healthcheck:   # ready = its migrations are applied (the website waits for this, so they never run at once)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 2s
+      retries: 60
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://tutordesk:restart_check_pw@db:5432/tutordesk
+      TUTORDESK_SECRET_KEY: restart-check-session-key-0123456789abcdef
+      TUTORDESK_JWT_SECRET: restart-check-jwt-secret-0123456789abcdef
+      BILLING_URL: http://billing:8000
+      TUTORDESK_OWNER_USERNAME: restartcheck
+      TUTORDESK_OWNER_PASSWORD: restart-check-password
+      TUTORDESK_CENTER_NAME: TD-27 Restart Check Center
+    ports: ["127.0.0.1:5041:5000"]
+    depends_on: {db: {condition: service_healthy}, billing: {condition: service_healthy}}
+volumes:
+  restart_check_data:
