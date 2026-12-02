@@ -1,0 +1,64 @@
+{% extends 'auth_base.html' %}{% block title %}{{ t('plan.title') }} · TutorDesk{% endblock %}{% block content %}{% include '_overdue_styles.html' %}
+<style>
+.plan-form .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.plan-form label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.plan-form input{width:100%;box-sizing:border-box}
+.plan-form .unit{display:flex;align-items:center;gap:8px}.plan-form .unit span{font-weight:700;color:var(--muted)}
+.plan-form [aria-invalid=true]{border:2px solid var(--bad)}
+.field-error{color:var(--bad);font-size:13.5px;margin:4px 0 0}
+.plan-rows td{vertical-align:top}.plan-rows input{max-width:210px}
+.sumline{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:12px 0 18px;font-weight:600}
+.sumline .ok{color:var(--ok)}.sumline .off{color:var(--bad)}
+.notice-ok{background:var(--ok-soft);color:var(--ok);padding:12px 16px;border-radius:10px;border:1px solid #bfe3cf}
+.locked{background:#fff7e6;border:1px solid #f1d39a;color:#7a4b00;padding:14px 16px;border-radius:10px}
+.locked strong{display:block;margin-bottom:4px}
+.paylist{margin:6px 0 0;padding-inline-start:18px;font-size:13.5px;color:var(--muted)}
+</style>
+<p><a href="{{ url_for('center.billing_overdue_details', identity=enrollment.family_id) }}">← {{ t('plan.back', family=enrollment.parent_name) }}</a></p>
+<div class="od-head"><div><h1>{{ t('plan.title') }}</h1>
+<p class="muted">{{ enrollment.student }} · {{ enrollment.class_name }} · {{ t('plan.agreed_fee') }} <bdi class="amt">{{ money(enrollment.tuition_amount, enrollment.currency) }}</bdi></p></div></div>
+{% if saved %}<p class="notice-ok" role="status">{{ t('plan.saved') }}</p>{% endif %}
+{% if plan and plan.locked %}
+<div class="locked" role="alert"><strong>{{ t('plan.locked_title') }}</strong>{{ t('plan.locked_text') }}{% if refused %} {{ t('plan.refused_unchanged') }}{% endif %}</div>
+<section class="card scroll"><h2>{{ t('plan.current') }}</h2>
+<p class="muted">{{ t('plan.period') }}: <bdi>{{ day(plan.period_start) }} – {{ day(plan.period_end) }}</bdi> · {{ t('plan.agreed_fee') }} <bdi class="amt">{{ money(plan.agreed_amount, plan.currency) }}</bdi></p>
+<table class="od-table"><thead><tr><th>#</th><th>{{ t('overdue.col_due') }}</th><th>{{ t('overdue.col_amount') }}</th><th>{{ t('overdue.col_paid') }}</th><th>{{ t('plan.allocation') }}</th></tr></thead><tbody>
+{% for i in plan.installments %}<tr><td data-label="#">{{ i.seq_no }}</td><td data-label="{{ t('overdue.col_due') }}"><bdi>{{ day(i.due_date) }}</bdi></td>
+<td class="amt" data-label="{{ t('overdue.col_amount') }}"><bdi>{{ money(i.amount, plan.currency) }}</bdi></td>
+<td class="amt" data-label="{{ t('overdue.col_paid') }}"><bdi>{{ money(i.allocated, plan.currency) }}</bdi></td>
+<td data-label="{{ t('plan.allocation') }}">{% if i.allocations %}<ul class="paylist">{% for a in i.allocations %}<li><bdi>{{ day(a.received_on) }} · {{ t('channel.' + a.channel) }} · {{ money(a.amount, plan.currency) }}{% if a.reference %} · {{ a.reference }}{% endif %}</bdi></li>{% endfor %}</ul>{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></section>
+{% elif enrollment.status != 'confirmed' %}
+<p class="error">{{ t('plan.not_confirmed') }}</p>
+{% else %}
+{% if errors or row_errors %}<p class="error" role="alert">{{ t('plan.not_saved') }}{% if errors.form %} {{ errors.form }}{% endif %}{% if errors.enrollment_id %} {{ errors.enrollment_id }}{% endif %}{% if errors.currency %} {{ errors.currency }}{% endif %}</p>{% endif %}
+<section class="card plan-form"><form method="post" novalidate><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="rows" value="{{ rows|length }}">
+<p class="muted">{{ t('plan.intro', currency=enrollment.currency) }}</p>
+<div class="grid">
+<div><label for="agreed_amount">{{ t('plan.agreed_amount') }}</label><div class="unit"><span>{{ enrollment.currency }}</span><input id="agreed_amount" name="agreed_amount" inputmode="decimal" value="{{ values.agreed_amount }}"{% if errors.agreed_amount %} aria-invalid="true" aria-describedby="e-agreed"{% endif %}></div>{% if errors.agreed_amount %}<p class="field-error" id="e-agreed">{{ errors.agreed_amount }}</p>{% endif %}</div>
+<div><label for="period_start">{{ t('plan.period_start') }}</label><input id="period_start" type="date" name="period_start" value="{{ values.period_start }}"{% if errors.period_start %} aria-invalid="true"{% endif %}>{% if errors.period_start %}<p class="field-error">{{ errors.period_start }}</p>{% endif %}</div>
+<div><label for="period_end">{{ t('plan.period_end') }}</label><input id="period_end" type="date" name="period_end" value="{{ values.period_end }}"{% if errors.period_end %} aria-invalid="true"{% endif %}>{% if errors.period_end %}<p class="field-error">{{ errors.period_end }}</p>{% endif %}</div>
+</div>
+<h2>{{ t('plan.installments') }}</h2>
+<table class="plan-rows"><thead><tr><th>#</th><th>{{ t('overdue.col_amount') }} ({{ enrollment.currency }})</th><th>{{ t('overdue.col_due') }}</th></tr></thead><tbody>
+{% for row in rows %}{% set err = row_errors.get(loop.index0, {}) %}<tr><td>{{ loop.index }}</td>
+<td><input name="amount_{{ loop.index0 }}" inputmode="decimal" class="inst-amount" value="{{ row.amount }}" aria-label="{{ t('overdue.col_amount') }} {{ loop.index }}"{% if err.amount or err.currency %} aria-invalid="true"{% endif %}>{% if err.amount %}<p class="field-error">{{ err.amount }}</p>{% endif %}{% if err.currency %}<p class="field-error">{{ err.currency }}</p>{% endif %}</td>
+<td><input type="date" name="due_date_{{ loop.index0 }}" value="{{ row.due_date }}" aria-label="{{ t('overdue.col_due') }} {{ loop.index }}"{% if err.due_date %} aria-invalid="true"{% endif %}>{% if err.due_date %}<p class="field-error">{{ err.due_date }}</p>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% if errors.installments_total %}<p class="field-error" role="alert">{{ errors.installments_total }}</p>{% endif %}
+{% if errors.installments %}<p class="field-error">{{ errors.installments }}</p>{% endif %}
+<p class="sumline" aria-live="polite"><span>{{ t('plan.running_total') }}: <bdi id="sum">—</bdi></span><span id="sumstate"></span></p>
+<div class="od-actions"><button type="submit">{{ t('plan.save') }}</button></div>
+</form></section>
+<script>
+(function(){var agreed=document.getElementById('agreed_amount'),out=document.getElementById('sum'),st=document.getElementById('sumstate');
+var cur={{ enrollment.currency|tojson }},dp=cur==='USD'?2:0,okT={{ t('plan.sum_ok')|tojson }},offT={{ t('plan.sum_off')|tojson }};
+function n(v){v=(v||'').trim();return /^\d+(\.\d+)?$/.test(v)?Math.round(parseFloat(v)*100):null}
+function fmt(c){return cur+' '+(c/100).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp})}
+function upd(){var s=0;document.querySelectorAll('.inst-amount').forEach(function(i){var x=n(i.value);if(x)s+=x});
+out.textContent=fmt(s);var a=n(agreed.value);
+if(a===null){st.textContent='';return}st.textContent=s===a?okT:offT.replace('{difference}',fmt(Math.abs(a-s)));st.className=s===a?'ok':'off'}
+document.querySelectorAll('input').forEach(function(i){i.addEventListener('input',upd)});upd()})();
+</script>
+{% endif %}
+{% endblock %}

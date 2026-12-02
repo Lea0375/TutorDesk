@@ -57,6 +57,9 @@ class FakeNames:
             def family(self, family_id):
                 return self.families([family_id]).get(str(family_id))
 
+            def enrollments(self, family_id):
+                return []
+
             def all_families(self):
                 if center != state.center:
                     return []
@@ -333,8 +336,9 @@ def stack(monkeypatch):
         conn.execute('''INSERT INTO students (id, center_id, family_id, first_name, last_name)
                         VALUES (%s, %s, %s, 'Sara', 'Khoury')''', (student, repo.center, family))
 
-    def transport(full_url, headers):
-        response = billing.get(full_url.split('billing.test', 1)[1], headers=headers)
+    def transport(full_url, headers, method='GET', body=None):
+        path = full_url.split('billing.test', 1)[1]
+        response = billing.post(path, headers=headers, json=body) if method == 'POST' else billing.get(path, headers=headers)
         return response.status_code, response.get_json()
 
     site = create_app({'TESTING': True, 'SECRET_KEY': 'test-cookie-key', 'AUTH_REPOSITORY': repo,

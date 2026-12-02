@@ -68,7 +68,7 @@ def create_app(database_url=None, jwt_secret=None):
     # Called by the Academic service when an enrollment is confirmed: Billing keeps
     # the copy it needs (family, student, agreed fee and currency).
     @app.post('/enrollments')
-    @require_role('owner', 'manager')
+    @require_role(*BILLING_ROLES)
     def register_enrollment():
         b = body()
         ids = {k: parse_uuid(b.get(k)) for k in ('enrollment_id', 'family_id', 'student_id')}
@@ -104,8 +104,27 @@ def create_app(database_url=None, jwt_secret=None):
              None if b.get('agreed_amount') is None else str(b.get('agreed_amount')),
              b.get('period_start'), b.get('period_end'), Jsonb(b.get('installments'))))
         if status != 200:
+            # TD-25 / EX-4.3: a paid plan is never overwritten; say why and show what it holds.
+            locked = [e for e in result.get('errors', []) if e.get('code') == 'plan_has_payments']
+            if locked and parse_uuid(b.get('enrollment_id')):
+                locked[0]['message'] = ('This plan already has payments allocated, so its installments cannot be '
+                                        'changed. Refunds and corrections follow the agreed adjustment policy.')
+                with db() as conn:
+                    plans = conn.execute('SELECT enrollment_plans(%s, %s)',
+                                         (g.center_id, parse_uuid(b.get('enrollment_id')))).fetchone()[0]['plans']
+                result['existing_plan'] = next((p for p in plans if p['period_start'] == b.get('period_start')), None)
             return result, status
         return {'tuition_plan_id': str(result)}, 201
+
+    # TD-25: an enrollment's plans, their installments and allocations, and whether each is locked
+    @app.get('/enrollments/<enrollment_id>/plans')
+    @require_role(*BILLING_ROLES)
+    def enrollment_plans(enrollment_id):
+        eid = parse_uuid(enrollment_id)
+        if eid is None:
+            return {'error': 'not found'}, 404
+        with db() as conn:
+            return conn.execute('SELECT enrollment_plans(%s, %s)', (g.center_id, eid)).fetchone()[0]
 
     # TD-18: record a received payment and allocate it
     @app.post('/payments')
@@ -149,7 +168,7 @@ def create_app(database_url=None, jwt_secret=None):
     @app.after_request
     def no_caching(response):
         # Balances change with every payment: never let a browser or proxy show an old one (NF-7)
-        if request.path.startswith(('/overdue-families', '/family-balances', '/families/')):
+        if request.path.startswith(('/overdue-families', '/family-balances', '/families/', '/enrollments/')):
             response.headers['Cache-Control'] = 'no-store'
         return response
 

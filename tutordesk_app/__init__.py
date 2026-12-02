@@ -37,6 +37,7 @@ def create_app(test_config=None):
     from . import makeup_routes  # TD-16 makeup booking
     from . import recovery_routes  # TD-17 lost save response reconciliation
     from . import overdue_routes  # noqa: F401  TD-24 overdue list, numbers from the Billing service
+    from . import plan_routes  # noqa: F401  TD-11/TD-25 tuition plan page, saved through the Billing service
     init_center_routes(app)
 
     @app.get('/')
