@@ -1,0 +1,31 @@
+# The website's Docker image (one image per service, like Billing and Documents).
+# Every push and pull request builds it, so a broken Dockerfile is caught before merging;
+# on main it is also pushed to GitHub's container registry (ghcr.io/<owner>/tutordesk-web).
+name: website-image
+on: [push, pull_request]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name (Docker names must be lowercase)
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/tutordesk-web" >> "$GITHUB_ENV"
+      - name: Build the Docker image
+        run: docker build -t "$IMAGE:${{ github.sha }}" .
+      - name: Check the image starts and answers
+        run: |
+          docker run -d --name web -p 5000:5000 -e TUTORDESK_SECRET_KEY=ci-only-session-key-0123456789abcdef "$IMAGE:${{ github.sha }}" \
+            python -m gunicorn --bind 0.0.0.0:5000 "tutordesk_app:create_app()"
+          for i in $(seq 1 30); do curl -fs http://localhost:5000/health/live && exit 0; sleep 1; done
+          docker logs web; exit 1
+      - name: Push to GitHub Container Registry (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:latest"

@@ -21,7 +21,13 @@ def notice_store():
         # Fee notice amounts come from the Billing service once it is configured (BILLING_URL).
         from .billing_client import billing_configured
         from .billing_stores import BillingNoticeStore
-        factory = BillingNoticeStore if billing_configured() else NoticeStore
+        from .documents_client import documents_configured
+        from .documents_store import documents_notice_store
+        # The notice log lives in the Documents service once it is configured (DOCUMENTS_URL).
+        if documents_configured():
+            factory = documents_notice_store
+        else:
+            factory = BillingNoticeStore if billing_configured() else NoticeStore
     return factory(current_app.config['DATABASE_URL'], g.staff['center_id'])
 
 
