@@ -37,3 +37,37 @@ jobs:
           path: sprint-results.xml
       - name: Build deployable application image
         run: docker build -t tutordesk-sprint:${{ github.sha }} .
+  demo:
+    needs: security
+    runs-on: ubuntu-latest
+    env:
+      DEMO_DATABASE_PASSWORD: ci-only-disposable-demo-db
+      TUTORDESK_SECRET_KEY: ci-only-demo-session-secret-at-least-32-characters
+      TUTORDESK_JWT_SECRET: ci-only-demo-billing-secret-at-least-32-characters
+      TUTORDESK_DEMO_PASSWORD: CI-only-demo-password-430!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Start the isolated two-database Docker demo
+        run: docker compose -f compose.demo.yaml up -d --build --wait --wait-timeout 180
+      - name: Seed both services with matching reference records
+        run: docker compose -f compose.demo.yaml --profile setup run --rm seed
+      - name: Verify real HTTP manager and parent journeys
+        run: |
+          python - <<'PY'
+          import os
+          from scripts.smoke_hosted import verify
+          password=os.environ['TUTORDESK_DEMO_PASSWORD']
+          verify('http://127.0.0.1:5000','jounieh.staff1@demo.tutordesk.test',password)
+          verify('http://127.0.0.1:5000','jounieh.family1@demo.tutordesk.test',password,True)
+          verify('http://127.0.0.1:5000','beirut.staff1@demo.tutordesk.test',password)
+          verify('http://127.0.0.1:5000','beirut.family1@demo.tutordesk.test',password,True)
+          print('PASS: both centers, both account types, real Billing HTTP and logout')
+          PY
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f compose.demo.yaml logs --no-color --tail 80
+      - name: Remove only disposable CI demo storage
+        if: always()
+        run: docker compose -f compose.demo.yaml down -v
