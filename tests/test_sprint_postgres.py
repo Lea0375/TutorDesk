@@ -69,7 +69,10 @@ def test_center_lists_search_direct_statement_export_and_writes_are_isolated(ref
     for path in (f'/api/families/{foreign}',f'/families/{foreign}',f'/billing/families/{foreign}',
                  f'/families/{foreign}/statement?print=1',f'/families/{foreign}/notices',f'/families/{foreign}/account'):
         response=client.get(path)
-        assert response.status_code==404 and str(foreign).encode() not in response.data,(path,response.status_code)
+        missing=uuid4()
+        unknown=client.get(path.replace(str(foreign),str(missing)))
+        assert response.status_code==unknown.status_code==404,(path,response.status_code)
+        assert response.data.replace(str(foreign).encode(),b'[requested-id]')==unknown.data.replace(str(missing).encode(),b'[requested-id]')
     assert client.patch(f'/api/families/{foreign}',json={'parent_name':'Tampered'},headers={'X-CSRF-Token':csrf(client,'/workspace')}).status_code==404
     assert client.get('/api/search?resource=families&q=beirut.family').json=={'items':[]}
     found=client.get('/api/search?resource=families&q=jounieh.family1@').json['items']
