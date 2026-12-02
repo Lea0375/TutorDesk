@@ -9,6 +9,8 @@ Open the Codespace terminal at /workspaces/TutorDesk:
 
 ~~~bash
 minikube start --driver=docker --cpus=2 --memory=4096
+kubectl -n tutordesk-demo rollout restart deployment/academic deployment/billing deployment/documents deployment/identity deployment/web
+for service in academic billing documents identity web; do kubectl -n tutordesk-demo rollout status deployment/$service --timeout=180s; done
 kubectl -n tutordesk-demo get deployments,statefulsets,pvc
 kubectl -n tutordesk-demo exec deployment/web -- python scripts/smoke_microservices.py --read-only
 kubectl -n tutordesk-demo port-forward service/web 5000:5000
@@ -69,8 +71,6 @@ For restricted staff access, replace staff1 with staff2 (attendance) or staff3
    Successful checks afterwards confirm persisted accounts and records remain.
 7. Show GitHub Actions and image publishing. Distinguish passing tests, built
    images and running deployments.
-
-## Verified baseline
 
 ## Exact specification scenario (TD-33)
 
