@@ -20,6 +20,9 @@ class NoticeStore:
         return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=5)
 
     def family(self, family_id):
+        from .service_client import configured,call
+        if configured('ACADEMIC'):
+            return call('ACADEMIC','/v1/notices/family',{'args':[family_id]})
         with self.connect() as conn:
             return conn.execute('''SELECT f.id,f.parent_name,f.phone,f.email,f.preferred_language::text AS preferred_language,
                     c.name AS center_name,c.timezone
@@ -34,6 +37,9 @@ class NoticeStore:
                 GROUP BY currency''', (self.center_id, family_id)).fetchall()
 
     def upcoming_lessons(self, family_id, days=14):
+        from .service_client import configured,call
+        if configured('ACADEMIC'):
+            return call('ACADEMIC','/v1/notices/upcoming_lessons',{'args':[family_id,days]})
         with self.connect() as conn:
             return conn.execute('''SELECT s.first_name AS student,c.name AS class_name,
                     o.starts_at AT TIME ZONE ce.timezone AS local_start

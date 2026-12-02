@@ -18,6 +18,9 @@ class StatementStore:
         return psycopg.connect(self.url, row_factory=dict_row, connect_timeout=5)
 
     def center_today(self):
+        from .service_client import configured,call
+        if configured('ACADEMIC'):
+            return call('ACADEMIC','/v1/statements/center_today',{})
         with self.connect() as conn:
             return conn.execute('''SELECT name,timezone,(now() AT TIME ZONE timezone)::date AS today
                 FROM centers WHERE id=%s''', (self.center_id,)).fetchone()

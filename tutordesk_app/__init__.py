@@ -21,6 +21,9 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    from .service_client import configure_services
+    configure_services(app)
+
     if app.testing and not app.secret_key:
         app.secret_key='test-only-session-key'
     if app.secret_key and not app.testing and len(app.secret_key) < 32:
@@ -46,6 +49,14 @@ def create_app(test_config=None):
     from . import overdue_routes  # noqa: F401  TD-24 overdue list, numbers from the Billing service
     from . import plan_routes  # noqa: F401  TD-11/TD-25 tuition plan page, saved through the Billing service
     init_center_routes(app)
+
+    @app.errorhandler(PermissionError)
+    def forbidden(_):
+        return jsonify(error='Access denied.'),403
+
+    @app.errorhandler(LookupError)
+    def missing(_):
+        return jsonify(error='Not found.'),404
 
     @app.get('/')
     def home():

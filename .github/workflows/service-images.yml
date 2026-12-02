@@ -1,0 +1,32 @@
+name: Publish service images
+on:
+  push:
+    branches: [main]
+    paths: ['services/**', 'tutordesk_app/**', 'scripts/**', 'db/**', 'Dockerfile', 'requirements.txt', '.github/workflows/service-images.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [web, academic, billing, documents, identity]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish the commit-tagged service image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/${SERVICE}"
+          context="services/${SERVICE}"
+          if [ "$SERVICE" = web ]; then context=.; fi
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image:${GITHUB_SHA}" "$context"
+          docker push "$image:${GITHUB_SHA}"

@@ -1,0 +1,117 @@
+# Dedicated fictional stack: no existing deployment, database, or volume is reused.
+name: tutordesk-microservices-demo
+x-db: &database
+  image: postgres:16
+  environment:
+    POSTGRES_USER: tutordesk
+    POSTGRES_DB: tutordesk
+    POSTGRES_PASSWORD: ${DEMO_DATABASE_PASSWORD:?Run python scripts/setup_microservices.py first}
+  healthcheck:
+    test: [CMD-SHELL, 'pg_isready -U tutordesk -d tutordesk']
+    interval: 3s
+    timeout: 3s
+    retries: 40
+x-api: &api
+  restart: unless-stopped
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+    interval: 5s
+    timeout: 4s
+    retries: 40
+services:
+  app-db:
+    <<: *database
+    volumes: [web_data:/var/lib/postgresql/data]
+  billing-db:
+    <<: *database
+    volumes: [billing_data:/var/lib/postgresql/data]
+  academic-db:
+    <<: *database
+    volumes: [academic_data:/var/lib/postgresql/data]
+  documents-db:
+    <<: *database
+    volumes: [documents_data:/var/lib/postgresql/data]
+  identity-db:
+    <<: *database
+    volumes: [identity_data:/var/lib/postgresql/data]
+  billing:
+    <<: *api
+    build: services/billing
+    image: tutordesk-billing:demo
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@billing-db:5432/tutordesk
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET:?Run setup first}
+    depends_on:
+      billing-db: {condition: service_healthy}
+  academic:
+    <<: *api
+    build: services/academic
+    image: tutordesk-academic:demo
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@academic-db:5432/tutordesk
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
+    depends_on:
+      academic-db: {condition: service_healthy}
+  documents:
+    <<: *api
+    build: services/documents
+    image: tutordesk-documents:demo
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@documents-db:5432/tutordesk
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
+    depends_on:
+      documents-db: {condition: service_healthy}
+  identity:
+    <<: *api
+    build: services/identity
+    image: tutordesk-identity:demo
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@identity-db:5432/tutordesk
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
+      ACADEMIC_URL: http://academic:8000
+    depends_on:
+      identity-db: {condition: service_healthy}
+      academic: {condition: service_healthy}
+  web:
+    build: .
+    image: tutordesk-web:demo
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@app-db:5432/tutordesk
+      TUTORDESK_SECRET_KEY: ${TUTORDESK_SECRET_KEY:?Run setup first}
+      TUTORDESK_DEMO_PASSWORD: ${TUTORDESK_DEMO_PASSWORD:?Run setup first}
+      TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
+      BILLING_URL: http://billing:8000
+      DOCUMENTS_URL: http://documents:8000
+      ACADEMIC_URL: http://academic:8000
+      IDENTITY_URL: http://identity:8000
+      TUTORDESK_HTTPS: '0'
+    ports: ['127.0.0.1:5000:5000']
+    depends_on:
+      app-db: {condition: service_healthy}
+      billing: {condition: service_healthy}
+      academic: {condition: service_healthy}
+      documents: {condition: service_healthy}
+      identity: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  seed:
+    image: tutordesk-web:demo
+    profiles: [setup]
+    entrypoint: [python, scripts/seed_microservices.py, --allow-demo-seed]
+    environment:
+      DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@app-db:5432/tutordesk
+      BILLING_DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@billing-db:5432/tutordesk
+      ACADEMIC_DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@academic-db:5432/tutordesk
+      IDENTITY_DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@identity-db:5432/tutordesk
+      TUTORDESK_DEMO_PASSWORD: ${TUTORDESK_DEMO_PASSWORD:?Run setup first}
+    depends_on:
+      web: {condition: service_healthy}
+volumes:
+  web_data:
+  billing_data:
+  academic_data:
+  documents_data:
+  identity_data:
