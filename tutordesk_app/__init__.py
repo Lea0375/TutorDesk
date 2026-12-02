@@ -29,6 +29,12 @@ def create_app(test_config=None):
     from .auth import init_auth
     app.extensions['staff_repository']=app.config.get('AUTH_REPOSITORY') or StaffRepository(app.config['DATABASE_URL'])
     init_auth(app)
+    from .family_auth import init_family_auth
+    init_family_auth(app)
+    from .family_portal import init_family_portal
+    init_family_portal(app)
+    from .permissions import init_permissions
+    init_permissions(app)
     from .i18n import init_i18n
     init_i18n(app)
     from .center_routes import init_center_routes

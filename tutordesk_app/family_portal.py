@@ -127,4 +127,5 @@ def enrollment(enrollment_id):
 
 
 def init_family_portal(app):
-    app.register_blueprint(bp)
+    if bp.name not in app.blueprints:
+        app.register_blueprint(bp)

@@ -44,6 +44,8 @@ def load_staff():
         except psycopg.Error:
             abort(503)
         if g.staff is None:
+            if getattr(g,'family',None):
+                abort(403)
             session.clear()
 
 
@@ -51,6 +53,8 @@ def login_required(fn):
     @wraps(fn)
     def wrapped(*args,**kwargs):
         if g.staff is None:
+            if getattr(g,'family',None):
+                abort(403)
             return redirect(url_for('auth.login'))
         return fn(*args,**kwargs)
     return wrapped
@@ -90,6 +94,9 @@ def login():
     username = request.form.get('username','').strip().lower()
     password = request.form.get('password','')
     try:
+        if session.get('family_token'):
+            from .family_auth import repository
+            repository().revoke(session['family_token'])
         old = session.get('auth_token')
         if old:
             repo().revoke(old)

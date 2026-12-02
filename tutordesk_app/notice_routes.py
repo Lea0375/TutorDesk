@@ -60,7 +60,7 @@ def family_notices(identity):
     store = notice_store()
     family = load_family(store, identity)
     kinds = [kind for kind in KINDS if g.staff['access_role'] in ROLES_BY_KIND[kind]]
-    return render_template('notices.html', family=family, notices=store.notices(identity), kinds=kinds,
+    return render_template('notices.html', family=family, notices=[n for n in store.notices(identity) if g.staff['access_role'] in ROLES_BY_KIND[n['kind']]], kinds=kinds,
                            day=format_date)
 
 
@@ -94,6 +94,7 @@ def notice_detail(identity, notice_id):
     notice = store.notice(identity, notice_id)
     if notice is None:
         abort(404)
+    require_roles(*ROLES_BY_KIND[notice['kind']])
     can_send = g.staff['access_role'] in ROLES_BY_KIND[notice['kind']]
     mailto = None
     if notice['recipient_email']:
