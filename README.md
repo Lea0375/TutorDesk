@@ -1,133 +1,114 @@
 # TutorDesk
 
-Staff tools for a tutoring center: classes, enrollment, attendance and family billing.
+TutorDesk supports tutoring-center classes, enrollment, attendance, makeup
+lessons, family contacts, tuition plans and recorded payments. Families have
+a separate sign-in and can view their own children and classes. Access is
+limited by the account's center and role.
 
-**Stack:** Python 3.12, Flask 3.1, PostgreSQL 16, psycopg 3, pytest, GitHub Actions. The existing TD-3 schema and TD-8/9/10 SQL remain the source of truth. Flask adds a small app scaffold without replacing those tables or introducing an ORM migration system.
+Built for EECE 430 with Python 3.12, Flask, PostgreSQL 16, Docker, GitHub Actions
+and Kubernetes.
 
-This TD-1 foundation serves a starter page and database health endpoints. The feature interfaces already supplied for TD-8/TD-9 remain in their task folders; integrating all staff screens and login is later feature work, not a completed feature of this scaffold.
+## Architecture
 
-## Fast start — no Docker installation on your laptop
+The browser uses the website. The website calls four independent HTTP services.
+Each business service owns its database.
 
-1. Open the **existing group GitHub repository** on the branch containing TD-1 and the team's SQL files.
-2. Choose **Code → Codespaces → Create codespace**. Use the supplied `.devcontainer` configuration; it supplies Python and Docker inside the Codespace.
-3. In the Codespaces terminal, at the repository root, run:
+| Component | Responsibility | Source |
+|---|---|---|
+| Website | Pages, translations, CSRF and browser cookies | tutordesk_app/ |
+| Identity | Credentials, accounts, roles and revocable sessions | services/identity/ |
+| Academic | Families, students, classes, sessions, enrollment, attendance and makeups | services/academic/ |
+| Billing | Tuition plans, installments, payments, allocations and balances | services/billing/ |
+| Documents | Saved notice drafts, recipients and sent history | services/documents/ |
 
-```bash
-bash scripts/start.sh
-```
+Academic keeps booking/capacity rules in its own transactions. Services exchange
+reference IDs through APIs; they do not join another service's tables. Center
+settings in Academic and family display names in Identity are local projections.
 
-The command installs dependencies in `.venv`, starts a local PostgreSQL container, applies the selected team migrations, and launches Flask on port **5000**. Open port 5000 in the Codespaces **Ports** tab, keeping visibility **Private**. Stop the web server with Ctrl+C.
+Extraction is incremental: the website database remains a legacy bootstrap
+source, and the website still composes statements and notice wording.
+See [service boundaries and limitations](docs/MICROSERVICES_DEMO.md#deployment-boundaries).
 
-Verify both:
+## Start the fictional demo in Codespaces
 
-- `/` displays TutorDesk.
-- `/health/ready` returns `{"status":"ready"}`. `/health/live` only checks that the server is running.
+Open this repository on main in GitHub Codespaces. Docker runs remotely, so
+Docker Desktop is not required on the laptop. From the repository root:
 
-**Fresh-clone target:** under 15 minutes after Codespaces becomes available, with package/image downloads working. This target must be timed and confirmed by a teammate; it has not been measured on the group's GitHub environment yet.
+~~~bash
+python scripts/setup_microservices.py
+docker compose -f compose.microservices.yaml up -d --build --wait --wait-timeout 240
+docker compose -f compose.microservices.yaml --profile setup run --rm seed
+docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py --read-only
+~~~
 
-For a laptop with Python 3.10+ and Docker Compose v2 already installed, clone the repository and run the same command. Windows users can use Codespaces or WSL. A port conflict on 5432 usually means the earlier TD-3 container is already running; stop that local container or configure another POSTGRES_PORT and matching URL. Do not delete its data volume.
+Open **port 5000** from the Codespaces Ports panel and keep it **Private**.
+Staff use /login; families use /family/login.
 
-The root `compose.yaml` uses its own local volume and a migration runner. It does not change the older `Documents/tutordesk/docker-compose.yml`. For the TD-1 path, use the root setup rather than starting both database containers.
+| Center | Manager | Family |
+|---|---|---|
+| Jounieh Learning Center | jounieh.staff1@demo.tutordesk.test | jounieh.family1@demo.tutordesk.test |
+| Beirut Study House | beirut.staff1@demo.tutordesk.test | beirut.family1@demo.tutordesk.test |
 
-## One TD-8 migration, not both
+The password is the private TUTORDESK_DEMO_PASSWORD setting in the generated
+.env file. Never commit that file or display its secrets during screen sharing.
+No email provider is required: owners provision password-based accounts.
+Accounts ending in staff2 have attendance access; staff3 have billing access.
 
-Two versions of TD-8 exist in the supplied working copy. They define the same function with incompatible return types. `scripts/db_migrate.py` selects **one**:
+The dedicated stack has separate persisted databases for the four services and
+the website bootstrap source. Seeding is opt-in, accepts only the fictional
+reference centers and preserves existing records and credentials. It is not
+a migration for production data.
 
-- Default: `002_td8_available_places.sql`, if present.
-- Otherwise: `002_td8_availability.sql`, if present.
-- Set `TD8_MIGRATION=002_td8_availability.sql` in your private environment if that is the version the team adopted.
+Stop with docker compose -f compose.microservices.yaml stop. Resume with
+docker compose -f compose.microservices.yaml up -d --wait. Do not remove the
+named volumes when you want to retain data.
 
-It then applies the other SQL files by filename order. Migration receipts/checksums live in `tutordesk_meta`, outside the center-scoped public schema. Re-running setup skips applied migrations; changed applied SQL is rejected. Add a new migration instead of editing one already installed.
+## Kubernetes
 
-## An existing database
+For initial Minikube setup and image loading, follow
+[MICROSERVICES_DEMO.md](docs/MICROSERVICES_DEMO.md#kubernetes-with-minikube).
+For the already prepared presentation Codespace, use
+[DEMO_DAY.md](docs/DEMO_DAY.md).
 
-If `DATABASE_URL` is configured, setup uses that database and does not start Docker. Copy `.env.example` to a private `.env` or set the variable in Codespaces secrets. Never commit credentials.
+The website and four services run as Deployments. PostgreSQL databases run as
+StatefulSets with persistent volume claims. The deployment script accepts only
+Minikube/kind contexts and creates the isolated tutordesk-demo namespace.
 
-For a pre-TD-1 database, the runner refuses to replay an untracked existing schema. Ralph must check which migrations really ran, then record **only those files**, for example:
+## Existing hosted deployment
 
-```bash
-.venv/bin/python scripts/db_migrate.py \
-  --record-applied 001_init_schema.sql \
-  --record-applied 002_td8_available_places.sql \
-  --record-applied 003_td9_enrollment.sql \
-  --record-applied 004_td10_capacity_guard.sql
-```
+IDENTITY_URL and ACADEMIC_URL are opt-in. When unset, the website keeps using
+its existing authentication and academic tables. Existing database, secrets,
+BILLING_URL and DOCUMENTS_URL settings remain in use. Once a new service URL is
+configured, its flows use that service and return unavailable on failure rather
+than silently reading legacy tables.
 
-Use the actual selected TD-8 filename, and omit any file not already applied. The runner applies the remaining files. Recording a migration is a manual assertion about this existing database; it does not verify its historical execution. If uncertain, use a new empty development database instead of recording guesses.
+Full Render extraction requires workspace access, service configuration and a
+reviewed migration. Running the fictional demo does not migrate or replace the
+hosted database.
 
-## Shared development database — Ralph's setup step
+## Validation and images
 
-A local container, a separate Codespace, and CI's PostgreSQL service are **different databases**. They do not become shared by having the same database name.
+~~~bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+node --test tests/test_save_recovery.js
+~~~
 
-Ralph must provision **one team-accessible PostgreSQL 16 development database** with persistent storage, using the team's hosting account/server. This package does not create a hosted database or hosting account. Ralph should confirm network access and require TLS for remote connections, then give all five members the same `SHARED_DATABASE_URL` privately. Use synthetic data. Keep the shared database separate from automated test databases.
+Database tests require dedicated test databases; local runs without those
+settings report skips. Use GitHub Actions for actual database/container evidence.
+Run independent service tests from each service directory with python -m pytest -q.
 
-After the host/database exists, Ralph runs from the repository root:
+The **Four-service integration** workflow builds all five images, verifies both
+centers' manager/family journeys, isolation, retry safety and last-seat
+concurrency, then checks persistence after Docker and Kubernetes replacement.
+The **Publish service images** workflow publishes all five commit-tagged images
+to GHCR from main. Existing website, Billing and Documents workflows remain.
 
-```bash
-export SHARED_DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/tutordesk_dev?sslmode=require'
-export DATABASE_URL="$SHARED_DATABASE_URL"
-.venv/bin/python scripts/db_migrate.py
-.venv/bin/python scripts/shared_db.py --initialize
-```
+## Documentation
 
-For an existing database, first use the explicit recording procedure above. All teammates then run:
+- [Demo-day startup and presentation sequence](docs/DEMO_DAY.md)
+- [Service setup, ownership and limitations](docs/MICROSERVICES_DEMO.md)
+- [Sprint access controls and reference data](docs/SPRINT_2_3_DELIVERY.md)
 
-```bash
-.venv/bin/python scripts/shared_db.py
-```
-
-Every member must see the **same Shared dev database ID** and record it in `docs/team-onboarding.md`. The ID is safe to record; the connection URL/password is not. To run the app against the shared database, set `DATABASE_URL` to that URL before `bash scripts/start.sh`. Stop the app before switching databases.
-
-## Build and test
-
-Unit checks without a database:
-
-```bash
-.venv/bin/python -m pytest tests/test_foundation.py tests/test_migration_plan.py -q
-```
-
-For all available checks, set DATABASE_URL to a **disposable local/test database**, initialize it with the migration runner, then run:
-
-```bash
-.venv/bin/python scripts/db_migrate.py
-.venv/bin/python -m build
-.venv/bin/python scripts/run_checks.py
-```
-
-Do not use the shared database for this test command. It runs foundation tests, the TD-3/TD-9/TD-10 SQL acceptance scripts present in this branch, TD-8/TD-9 Python display/form tests, and TD-10's real concurrent test suite. Files absent from a branch are reported explicitly, not claimed as passed.
-
-The legacy clamped-availability TD-8 SQL fixture deliberately overbooks a class; migration 004 correctly prevents that setup. Do not run that legacy fixture after 004 or disable capacity triggers. TD-9/TD-10 acceptance checks validate the combined post-004 booking behavior.
-
-## Automatic CI and visible results
-
-`.github/workflows/ci.yml` must be at the **repository root**, not inside Documents. On every push (including main), pull request, or manual run, GitHub Actions:
-
-1. Starts an isolated PostgreSQL 16 service.
-2. Installs dependencies and applies the migration plan.
-3. Builds a Python source distribution and wheel.
-4. Runs foundation, SQL, form and concurrent tests available in the branch.
-5. Builds a runnable Docker image and checks the actual app/readiness URLs.
-6. Uploads the foundation test report.
-
-Open the repository's **Actions** tab → **TutorDesk build and tests** → the latest run. Green means the job passed; red means a step failed. Open the failed step to see details. A workflow file being uploaded is not evidence of a passing run. Record the first actual green run's link in the onboarding document.
-
-CI uses its own short-lived database, never the shared development URL. Dependency/image downloads require GitHub runner internet access. Actions must be enabled for the repository.
-
-## Team and first commits
-
-Use the group's existing repository and each member's own GitHub account. Ralph checks collaborator access. By day 3, Christy, Ralph, Sandro, Mikael and Lea each push at least one real contribution and record its commit link in `docs/team-onboarding.md`. Do not create commits under another member's identity or backdate them to imply the deadline was met.
-
-Suggested first contribution: verify setup, then fix a specific documentation issue or add your own setup-result entry. Each member commits and pushes that change personally. Ralph checks the **Commits** list and verifies the five distinct contributors.
-
-## Acceptance status at handoff
-
-| TD-1 criterion | Evidence / remaining work |
-| --- | --- |
-| Repository created | Reuse the existing TutorDesk repository; Ralph confirms collaborators and final branch. |
-| Stack chosen/scaffolded | Flask + PostgreSQL scaffold and build files supplied. Team adoption still needs agreement. |
-| Fresh clone runs in <15 minutes | One-command setup supplied; a teammate must time a clean run and verify readiness. |
-| Push triggers visible build/tests | Workflow supplied; first real green GitHub Actions run pending. |
-| One shared dev database | Configuration and same-database verification supplied; host/URL provisioning and five connection checks pending. |
-| All five members push by day 3 | Requires the five members' own commits and actual date/commit evidence. Not completed by generating these files. |
-
-Public documentation: [Flask testing](https://flask.palletsprojects.com/en/stable/testing/), [GitHub PostgreSQL service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers), [Codespaces port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace).
+Earlier task folders are retained as historical submissions. Run the current
+application and service stack from the repository root.
