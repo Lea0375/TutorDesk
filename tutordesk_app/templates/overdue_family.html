@@ -8,6 +8,11 @@
 {% if totals %}<div class="totals">{% for cur, owed, overdue in totals %}<div class="total"><div class="cur">{{ cur }}</div>
 <div class="row"><span>{{ t('overdue.total_owed') }}</span><strong class="amt"><bdi>{{ money(owed, cur) }}</bdi></strong></div>
 <div class="row{% if overdue > 0 %} bad{% endif %}"><span>{{ t('overdue.total_overdue') }}</span><strong class="amt"><bdi>{{ money(overdue, cur) }}</bdi></strong></div></div>{% endfor %}</div>{% endif %}
+{% if enrollments %}<section class="card scroll"><h2>{{ t('plan.list_title') }}</h2><table class="od-table"><thead><tr><th>{{ t('overdue.col_student') }}</th><th>{{ t('plan.class') }}</th><th>{{ t('plan.agreed_fee') }}</th><th></th></tr></thead><tbody>
+{% for e in enrollments %}<tr><td data-label="{{ t('overdue.col_student') }}">{{ e.student }}</td><td data-label="{{ t('plan.class') }}">{{ e.class_name }}</td>
+<td class="amt" data-label="{{ t('plan.agreed_fee') }}"><bdi>{{ money(e.tuition_amount, e.currency) }}</bdi></td>
+<td>{% if e.status == 'confirmed' %}<a href="{{ url_for('center.billing_plan', identity=e.id) }}">{{ t('plan.open') }} →</a>{% else %}<span class="muted">{{ e.status }}</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></section>{% endif %}
 <section class="card scroll"><h2>{{ t('overdue.installments') }}</h2><table class="od-table"><thead><tr><th>{{ t('overdue.col_student') }}</th><th>{{ t('overdue.col_due') }}</th>
 <th>{{ t('overdue.col_amount') }}</th><th>{{ t('overdue.col_paid') }}</th><th>{{ t('overdue.col_remaining') }}</th><th>{{ t('overdue.col_status') }}</th></tr></thead><tbody>
 {% for item in installments %}<tr{% if item.is_overdue %} class="is-overdue"{% endif %}><td data-label="{{ t('overdue.col_student') }}">{{ item.student or '—' }}</td><td data-label="{{ t('overdue.col_due') }}"><bdi>{{ day(item.due_date) }}</bdi></td>

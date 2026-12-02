@@ -52,6 +52,17 @@ class OverdueNames:
             return conn.execute('''SELECT id, parent_name FROM families WHERE center_id = %s
                                    ORDER BY parent_name, id''', (self.center_id,)).fetchall()
 
+    def enrollments(self, family_id):
+        """A family's enrollments with student, class and agreed tuition (for the Tuition plan links)."""
+        with self.connect() as conn:
+            return conn.execute('''SELECT e.id, s.first_name || ' ' || s.last_name AS student, c.name AS class_name,
+                                          e.tuition_currency::text AS currency, e.tuition_amount, e.status::text AS status
+                                     FROM enrollments e
+                                     JOIN students s ON s.center_id = e.center_id AND s.id = e.student_id
+                                     JOIN classes c ON c.center_id = e.center_id AND c.id = e.class_id
+                                    WHERE e.center_id = %s AND s.family_id = %s
+                                    ORDER BY e.status, s.first_name, c.name''', (self.center_id, UUID(str(family_id)))).fetchall()
+
     def family(self, family_id):
         return self.families([family_id]).get(str(family_id))
 
@@ -141,6 +152,7 @@ def balance_details_page(identity, back):
     try:
         balance = billing_get(g.staff, family_path(identity, 'balance'))
         students = names().students({i['student_id'] for i in balance.get('installments', [])})
+        enrollments = names().enrollments(identity)
     except (BillingUnavailable, BillingNotFound, psycopg.Error, KeyError, TypeError, ValueError):
         log.exception('Family balance could not be loaded')
         return unavailable()
@@ -152,7 +164,7 @@ def balance_details_page(identity, back):
     back_link = (url_for('center.billing'), 'overdue.back_balances') if back == 'balances' else \
         (url_for('center.billing_overdue'), 'overdue.back')
     return page('overdue_family.html', family=family, totals=totals, installments=installments,
-                as_of=balance.get('as_of'), back_link=back_link)
+                as_of=balance.get('as_of'), back_link=back_link, enrollments=enrollments)
 
 
 def balances_page():

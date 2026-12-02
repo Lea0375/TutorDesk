@@ -57,10 +57,14 @@ def service_token(staff, secret, now=None):
     return signing_input + '.' + _b64(signature)
 
 
-def _http_get(url, headers):
+def _http_get(url, headers, method='GET', body=None):
     """Default transport: (status, parsed JSON). Tests replace it with BILLING_TRANSPORT."""
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers = dict(headers, **{'Content-Type': 'application/json'})
     try:
-        with urlopen(Request(url, headers=headers), timeout=TIMEOUT_SECONDS) as response:
+        with urlopen(Request(url, data=data, headers=headers, method=method), timeout=TIMEOUT_SECONDS) as response:
             return response.status, json.loads(response.read() or b'null')
     except HTTPError as error:
         try:
@@ -97,3 +101,21 @@ def billing_get(staff, path, params=None):
 
 def family_path(family_id, suffix):
     return f'/families/{quote(str(family_id))}/{suffix}'
+
+
+def billing_post(staff, path, body):
+    """POST to Billing as this staff member. Returns (status, JSON) for 2xx and 4xx validation answers
+    (the caller shows them); raises BillingUnavailable when Billing cannot answer properly."""
+    base = (current_app.config.get('BILLING_URL') or os.getenv('BILLING_URL', '')).rstrip('/')
+    secret = current_app.config.get('BILLING_JWT_SECRET') or os.getenv('TUTORDESK_JWT_SECRET', '')
+    if not base or len(secret) < 32:
+        raise BillingUnavailable('BILLING_URL or TUTORDESK_JWT_SECRET is not configured')
+    headers = {'Authorization': 'Bearer ' + service_token(staff, secret), 'Accept': 'application/json'}
+    transport = current_app.config.get('BILLING_TRANSPORT', _http_get)
+    try:
+        status, answer = transport(base + path, headers, 'POST', body)
+    except (URLError, OSError, ValueError) as error:
+        raise BillingUnavailable(f'Billing request failed: {type(error).__name__}') from None
+    if status in (200, 201, 409, 422) and isinstance(answer, dict):
+        return status, answer
+    raise BillingUnavailable(f'Billing answered {status}')
