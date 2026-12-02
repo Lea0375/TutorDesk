@@ -1,0 +1,57 @@
+{% extends 'auth_base.html' %}{% block title %}{{ lesson.class_name }} · {{ t('nav.attendance') }}{% endblock %}
+{% block content %}{% include '_attendance_styles.html' %}<div class="att">
+{% set n_present = roster|selectattr('status','equalto','present')|list|length %}
+{% set n_absent = roster|selectattr('status','equalto','absent')|list|length %}
+{% set n_unmarked = roster|selectattr('status','equalto','unmarked')|list|length %}
+<a class="back" href="{{ url_for('center.attendance') }}">{{ t('att.back') }}</a>
+<div class="head"><div><h1>{{ lesson.class_name }}</h1>
+<p class="sub"><bdi dir="ltr">{{ lesson.starts_at|center_time(lesson.timezone) }}</bdi>{% if lesson.subject %} · {{ lesson.subject }}{% endif %} · {{ t('att.roster_size', count=roster|length) }}</p></div>
+<div class="tally" aria-live="polite"><span class="p" id="n-present">{{ t('att.n_present', count=n_present) }}</span><span class="a" id="n-absent">{{ t('att.n_absent', count=n_absent) }}</span><span class="u" id="n-unmarked">{{ t('att.n_unmarked', count=n_unmarked) }}</span></div></div>
+
+{% if error %}<p class="error" role="alert">{{ t('att.error') }}</p>{% endif %}
+{% if saved %}{% if n_unmarked %}<p class="banner warn" role="status"><strong>{{ t('att.incomplete') }}</strong> {{ t('att.incomplete_hint', count=n_unmarked) }}</p>
+{% else %}<p class="banner ok" role="status"><strong>{{ t('att.saved') }}</strong> {{ t('att.saved_hint') }}</p>{% endif %}
+{% if kept %}<p class="banner warn" role="status">{{ t('att.kept_locked') }}</p>{% endif %}{% endif %}
+
+{% if roster %}<form method="post" id="roster-form" novalidate>
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<div class="tools"><button type="button" class="ghost" id="all-present">{{ t('att.all_present') }}</button>
+<span class="muted">{{ t('att.all_present_hint') }}</span></div>
+<section class="card scroll"><table class="roster"><thead><tr><th>{{ t('att.col_student') }}</th><th>{{ t('att.col_mark') }}</th><th></th></tr></thead><tbody>
+{% for r in roster %}<tr data-status="{{ r.status }}">
+<td class="student"><b>{{ r.first_name }} {{ r.last_name }}{% if r.makeup_guest %}<span class="guest">{{ t('att.makeup_guest') }}</span>{% endif %}</b>
+<small><a href="{{ url_for('center.student_history', student=r.student_id) }}">{{ t('att.history_link') }}</a></small></td>
+<td>{% if r.locked %}<input type="hidden" name="status_{{ r.student_id }}" value="absent"><span class="locked">{{ t('status_absent') }}<small>{{ t('att.locked') }}</small></span>
+{% else %}<fieldset class="seg"><legend>{{ r.first_name }} {{ r.last_name }}</legend>
+{% for st in ('present','absent','unmarked') %}<input type="radio" id="s-{{ r.student_id }}-{{ st }}" name="status_{{ r.student_id }}" value="{{ st }}"{% if r.status == st %} checked{% endif %}><label for="s-{{ r.student_id }}-{{ st }}">{{ t('status_' ~ st) }}</label>{% endfor %}
+</fieldset>{% endif %}</td>
+<td class="row-actions">{% if r.status == 'absent' and r.attendance_id %}<a href="{{ url_for('center.makeup_booking', identity=r.attendance_id) }}">{% if r.makeup_status in ['booked','completed'] %}{{ t('att.view_makeup') }}{% else %}{{ t('att.book_makeup') }}{% endif %}</a>{% endif %}</td></tr>
+{% endfor %}</tbody></table></section>
+<div class="savebar"><span class="muted" id="save-hint">{{ t('att.unmarked_rule') }}</span><button>{{ t('att.save') }}</button></div>
+</form>
+<script>
+(function () {
+  var form = document.getElementById('roster-form');
+  var labels = {present: {{ t('att.n_present', count='{n}')|tojson }}, absent: {{ t('att.n_absent', count='{n}')|tojson }}, unmarked: {{ t('att.n_unmarked', count='{n}')|tojson }}};
+  function tally() {
+    var counts = {present: 0, absent: 0, unmarked: 0};
+    form.querySelectorAll('tbody tr').forEach(function (row) {
+      var checked = row.querySelector('input[type=radio]:checked');
+      var locked = row.querySelector('input[type=hidden]');
+      var value = checked ? checked.value : (locked ? locked.value : 'unmarked');
+      counts[value] += 1;
+    });
+    Object.keys(counts).forEach(function (k) { document.getElementById('n-' + k).textContent = labels[k].replace('{n}', counts[k]); });
+  }
+  form.addEventListener('change', tally);
+  document.getElementById('all-present').addEventListener('click', function () {
+    form.querySelectorAll('input[type=radio][value=unmarked]:checked').forEach(function (r) {
+      var present = form.querySelector('input[name="' + r.name + '"][value=present]');
+      if (present) present.checked = true;
+    });
+    tally();
+  });
+})();
+</script>
+{% else %}<section class="card"><h2>{{ t('att.empty') }}</h2><p class="muted">{{ t('att.empty_hint') }}</p></section>{% endif %}
+</div>{% endblock %}

@@ -17,5 +17,5 @@
 <a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.list_link') }}</a></div>
 </section>
 <section class="card"><h2>{{ t('family.children') }}</h2>
-{% if children %}<ul>{% for child in children %}<li>{{ child.first_name }} {{ child.last_name }}</li>{% endfor %}</ul>
+{% if children %}<ul>{% for child in children %}<li>{{ child.first_name }} {{ child.last_name }}{% if g.staff.access_role in ['owner_manager','attendance_staff'] %} · <a href="{{ url_for('center.student_history', student=child.id) }}">{{ t('att.history_link') }}</a>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ t('family.no_children') }}</p>{% endif %}</section></div>{% endblock %}
