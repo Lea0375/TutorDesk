@@ -11,11 +11,11 @@
 <dt>{{ t('family.preferred_language') }}</dt><dd data-testid="preferred-language">{% if family.preferred_language %}<span lang="{{ family.preferred_language }}">{{ t('language.' ~ family.preferred_language) }}</span>{% else %}<span class="muted">{{ t('family.language_not_set') }}</span>{% endif %}</dd>
 <dt>{{ t('families.col_notices') }}</dt><dd>{% if problems %}<span class="badge incomplete">{{ t('status.incomplete') }}</span>{% else %}<span class="badge ready">{{ t('status.ready') }}</span>{% endif %}</dd>
 </dl>
-<div class="actions">{% if can_edit %}<a href="{{ url_for('center.edit_family', identity=family.id) }}">{{ t('family.edit') }}</a>{% endif %}
+<div class="actions">{% if g.staff.access_role == 'owner_manager' %}<a href="{{ url_for('family_auth.provision', identity=family.id) }}">{{ t('family_access.manage') }}</a>{% endif %}{% if can_edit %}<a href="{{ url_for('center.edit_family', identity=family.id) }}">{{ t('family.edit') }}</a>{% endif %}
 {% if g.staff.access_role in ['owner_manager','billing_staff'] %}<a href="{{ url_for('center.family_billing', identity=family.id) }}">{{ t('family.billing_link') }}</a>
 <a href="{{ url_for('center.family_statement', identity=family.id) }}">{{ t('statement.link') }}</a>{% endif %}
 <a href="{{ url_for('center.family_notices', identity=family.id) }}">{{ t('notice.list_link') }}</a></div>
 </section>
 <section class="card"><h2>{{ t('family.children') }}</h2>
-{% if children %}<ul>{% for child in children %}<li>{{ child.first_name }} {{ child.last_name }}</li>{% endfor %}</ul>
+{% if children %}<ul>{% for child in children %}<li>{{ child.first_name }} {{ child.last_name }}{% if g.staff.access_role in ['owner_manager','attendance_staff'] %} · <a href="{{ url_for('center.student_history', student=child.id) }}">{{ t('att.history_link') }}</a>{% endif %}</li>{% endfor %}</ul>
 {% else %}<p class="muted">{{ t('family.no_children') }}</p>{% endif %}</section></div>{% endblock %}

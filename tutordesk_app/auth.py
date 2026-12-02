@@ -44,8 +44,6 @@ def load_staff():
         except psycopg.Error:
             abort(503)
         if g.staff is None:
-            if getattr(g,'family',None):
-                abort(403)
             session.clear()
 
 

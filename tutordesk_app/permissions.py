@@ -18,6 +18,8 @@ POLICY={
     'center.enrollment':ACADEMIC,'center.enrollment_receipt':ACADEMIC,
     'center.families':ALL,'center.family_profile':ALL,'center.edit_family':ACADEMIC,
     'center.class_list':ALL,'center.new_class':OWNER,'center.class_detail':ALL,
+    'center.attendance':ACADEMIC,'center.roster':ACADEMIC,
+    'center.student_history':ACADEMIC,'center.practice_roster':OWNER,
     'center.makeups':ACADEMIC,'center.makeup_booking':ACADEMIC,
     'center.reconcile_submission':ACADEMIC,
     'center.billing_overdue':BILLING,'center.billing_overdue_details':BILLING,

@@ -1,0 +1,39 @@
+name: Sprint 2 and 3 access and reference data
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tutordesk
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: tutordesk_sprint
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tutordesk" --health-interval 5s --health-retries 10
+    env:
+      SPRINT_DATABASE_URL: postgresql://tutordesk:ci-only-password@localhost:5432/tutordesk_sprint
+      SPRINT_BILLING_DATABASE_URL: postgresql://tutordesk:ci-only-password@localhost:5432/billing_sprint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - name: Create dedicated billing test database
+        run: psql "$SPRINT_DATABASE_URL" -c 'CREATE DATABASE billing_sprint'
+      - name: Unit tests and PostgreSQL reference-data isolation checks
+        run: python -m pytest -q --junitxml=sprint-results.xml
+      - name: Existing save-recovery browser logic
+        run: node --test tests/test_save_recovery.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sprint-security-results
+          path: sprint-results.xml
+      - name: Build deployable application image
+        run: docker build -t tutordesk-sprint:${{ github.sha }} .
