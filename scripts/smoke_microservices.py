@@ -22,6 +22,21 @@ from tutordesk_app.service_wire import pack,unpack
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--read-only',action='store_true');args=parser.parse_args()
     password=os.environ['TUTORDESK_DEMO_PASSWORD'];secret=os.environ['TUTORDESK_JWT_SECRET']
+    # Rollout status describes pod readiness; cluster service routing may update
+    # just afterwards. Wait for readiness through the same network path as web.
+    # Actual acceptance requests and booking writes below are never retried.
+    deadline=time.monotonic()+45
+    consecutive=0
+    while consecutive<2:
+        healthy=True
+        for name in ('ACADEMIC','IDENTITY','BILLING','DOCUMENTS'):
+            try:
+                with urlopen(os.environ[name+'_URL']+'/health/ready',timeout=2) as response:
+                    healthy=healthy and response.status==200
+            except OSError:healthy=False
+        consecutive=consecutive+1 if healthy else 0
+        if time.monotonic()>deadline:raise RuntimeError('Service readiness timed out after pod replacement')
+        if consecutive<2:time.sleep(1)
     def http(base,path,payload,token):
         request=Request(base+path,data=json.dumps(pack(payload)).encode(),method='POST',
                         headers={'Content-Type':'application/json','Authorization':'Bearer '+token})

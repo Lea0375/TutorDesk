@@ -68,7 +68,7 @@ def manifest(values):
             for name in ('academic','identity','billing'):
                 variables.append(env(name.upper()+'_DATABASE_URL',f'postgresql://tutordesk:$(DEMO_DATABASE_PASSWORD)@{name}-db:5432/tutordesk'))
         add('Service',service,{'selector':labels,'ports':[{'port':port,'targetPort':port}]})
-        add('Deployment',service,{'replicas':1,'selector':{'matchLabels':labels},
+        add('Deployment',service,{'replicas':1,'minReadySeconds':3,'selector':{'matchLabels':labels},
             'strategy':{'type':'Recreate'},'template':{'metadata':{'labels':labels},'spec':{'containers':[{
                 'name':service,'image':f'tutordesk-{service}:demo','imagePullPolicy':'Never',
                 'env':variables,'ports':[{'containerPort':port}],
