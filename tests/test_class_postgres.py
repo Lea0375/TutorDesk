@@ -83,7 +83,7 @@ def test_tc21_each_track_retains_values_and_shows_2_places_with_18_booked(center
     enroll(url, center, row['id'], 18)
     with psycopg.connect(url) as conn:
         places = conn.execute('''SELECT a.available_places FROM get_occurrence_availability(%s) a
-            JOIN class_occurrences o ON o.id=a.occurrence_id WHERE o.class_id=%s ORDER BY o.starts_at LIMIT 1''',
+            JOIN class_occurrences o ON o.id=a.occurrence_id WHERE o.class_id=%s AND o.starts_at>=now() ORDER BY o.starts_at LIMIT 1''',
             (center, row['id'])).fetchone()[0]
     assert places == 2
 
