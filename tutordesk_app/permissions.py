@@ -12,7 +12,7 @@ ACADEMIC=('owner_manager','attendance_staff')
 BILLING=('owner_manager','billing_staff')
 ALL=('owner_manager','attendance_staff','billing_staff')
 POLICY={
-    'center.records':ALL,'center.record':ALL,'center.edit_record':OWNER,
+    'center.search':ALL,'center.records':ALL,'center.record':ALL,'center.edit_record':OWNER,
     'center.billing':BILLING,'center.family_billing':BILLING,
     'center.classes':ALL,'center.live_places':ALL,
     'center.enrollment':ACADEMIC,'center.enrollment_receipt':ACADEMIC,

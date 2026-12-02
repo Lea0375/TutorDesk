@@ -62,14 +62,18 @@ def test_database_family_identity_revocation_and_cross_family_access(reference):
 def test_center_lists_search_direct_statement_export_and_writes_are_isolated(reference):
     url,app=reference;client=app.test_client();assert signin(client,'jounieh.staff1@demo.tutordesk.test',PASSWORD).status_code==302
     foreign=identity(CENTERS[1],'family',0)
-    for path in ('/api/families','/api/students','/families?search=Beirut'):
+    for path in ('/api/families','/api/students','/families'):
         response=client.get(path)
-        assert response.status_code==200 and b'Beirut' not in response.data
+        assert response.status_code==200 and str(foreign).encode() not in response.data
+        assert b'Beirut Study House' not in response.data
     for path in (f'/api/families/{foreign}',f'/families/{foreign}',f'/billing/families/{foreign}',
                  f'/families/{foreign}/statement?print=1',f'/families/{foreign}/notices',f'/families/{foreign}/account'):
         response=client.get(path)
-        assert response.status_code==404 and b'Beirut' not in response.data,(path,response.status_code)
+        assert response.status_code==404 and str(foreign).encode() not in response.data,(path,response.status_code)
     assert client.patch(f'/api/families/{foreign}',json={'parent_name':'Tampered'},headers={'X-CSRF-Token':csrf(client,'/workspace')}).status_code==404
+    assert client.get('/api/search?resource=families&q=beirut.family').json=={'items':[]}
+    found=client.get('/api/search?resource=families&q=jounieh.family1@').json['items']
+    assert len(found)==1 and found[0]['id']==str(identity(CENTERS[0],'family',0))
     assert client.get('/api/families?center_id='+str(CENTERS[1])).status_code==400
     assert client.get('/families/'+str(identity(CENTERS[0],'family',0))).status_code==200
     assert client.get('/classes').status_code==200

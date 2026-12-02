@@ -55,6 +55,19 @@ class CenterRepository:
                               .format(fields,table,clause),params).fetchall()
         return {'items':rows[:limit],'next_cursor':str(rows[limit-1]['id']) if len(rows)>limit else None}
 
+
+    def search_records(self, resource, query, limit=20):
+        fields={'families':('parent_name','phone','email'),
+                'students':('first_name','last_name'),'classes':('name','subject','level')}
+        if resource not in fields or not 1<=limit<=100:
+            raise ValueError('Unsupported search.')
+        table,columns=self.identifiers(resource)
+        conditions=sql.SQL(' OR ').join(sql.SQL('{} ILIKE %s').format(sql.Identifier(f)) for f in fields[resource])
+        pattern='%'+query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
+        with self.connect() as conn:
+            return conn.execute(sql.SQL('SELECT {} FROM {} WHERE center_id=%s AND ({}) ORDER BY id LIMIT %s')
+                .format(columns,table,conditions),[self.center_id]+[pattern]*len(fields[resource])+[limit]).fetchall()
+
     def get_record(self, resource, identity):
         table,fields=self.identifiers(resource)
         with self.connect() as conn:
