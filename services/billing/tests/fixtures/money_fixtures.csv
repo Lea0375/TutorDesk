@@ -1,0 +1,38 @@
+# TD-26 money-precision fixtures (NF-6, TN-6). One row = one case, checked exactly by tests/test_money_fixtures.py.
+# Precision: USD 2 decimals, LBP 0 decimals (A2). Expected amounts are written at that precision.
+# installments: amount@due_date, separated by |            e.g. 60@2026-10-10|40@2026-10-25
+# payments:     amount@received_on>installment_no[:amount,...] separated by |; "!code" = this payment must be refused
+#               e.g. 30@2026-10-10>1     50@2026-10-20>1:30;2:20     60.01@2026-10-11>1!exceeds_outstanding
+# plan_result:  saved, or rejected:code, or rejected:total_mismatch:difference:short|over
+# remaining:    installment_no=amount after all payments, as of as_of     (blank = not checked)
+id,area,description,currency,agreed,installments,payments,as_of,plan_result,remaining,outstanding,overdue
+F-01,installment_sum,Three installments that add up to the cent,USD,100.00,33.33@2026-10-10|33.33@2026-10-20|33.34@2026-10-30,,2026-10-01,saved,1=33.33|2=33.33|3=33.34,100.00,0.00
+F-02,installment_sum,One cent short is refused and the difference shown,USD,100.00,33.33@2026-10-10|33.33@2026-10-20|33.33@2026-10-30,,,rejected:total_mismatch:0.01:short,,,
+F-03,installment_sum,One cent over is refused and the difference shown,USD,100.00,33.34@2026-10-10|33.33@2026-10-20|33.34@2026-10-30,,,rejected:total_mismatch:0.01:over,,,
+F-04,installment_sum,0.10 + 0.20 is exactly 0.30 (never a float),USD,0.30,0.10@2026-10-10|0.20@2026-10-20,,2026-10-01,saved,1=0.10|2=0.20,0.30,0.00
+F-05,installment_sum,Smallest USD amount,USD,0.01,0.01@2026-10-10,,2026-10-01,saved,1=0.01,0.01,0.00
+F-06,installment_sum,Zero installment refused,USD,100.00,0@2026-10-10|100.00@2026-10-20,,,rejected:must_be_positive,,,
+F-07,installment_sum,Third USD decimal refused (not rounded),USD,100.00,33.333@2026-10-10|66.667@2026-10-20,,,rejected:too_many_decimals,,,
+F-08,installment_sum,Large USD fee stays exact,USD,99999999999999.99,49999999999999.99@2026-10-10|50000000000000.00@2026-10-20,,2026-10-01,saved,1=49999999999999.99|2=50000000000000.00,99999999999999.99,0.00
+F-09,installment_sum,LBP whole amounts that add up,LBP,9000000,3000000@2026-10-10|3000000@2026-10-20|3000000@2026-10-30,,2026-10-01,saved,1=3000000|2=3000000|3=3000000,9000000,0
+F-10,installment_sum,LBP one pound short is refused,LBP,10000000,3333333@2026-10-10|3333333@2026-10-20|3333333@2026-10-30,,,rejected:total_mismatch:1:short,,,
+F-11,installment_sum,LBP decimals refused (not rounded),LBP,9000000,4500000.5@2026-10-10|4499999.5@2026-10-20,,,rejected:too_many_decimals,,,
+F-12,installment_sum,Smallest LBP amount,LBP,1,1@2026-10-10,,2026-10-01,saved,1=1,1,0
+F-13,partial_payment,Pay one cent,USD,100.00,60@2026-10-10|40@2026-10-25,0.01@2026-10-05>1,2026-10-05,saved,1=59.99|2=40.00,99.99,0.00
+F-14,partial_payment,Pay all but one cent then the last cent,USD,100.00,60@2026-10-10|40@2026-10-25,59.99@2026-10-05>1|0.01@2026-10-06>1,2026-10-06,saved,1=0.00|2=40.00,40.00,0.00
+F-15,partial_payment,One cent more than outstanding is refused,USD,100.00,60@2026-10-10|40@2026-10-25,30@2026-10-05>1|30.01@2026-10-06>1!exceeds_outstanding,2026-10-06,saved,1=30.00|2=40.00,70.00,0.00
+F-16,partial_payment,0.10 then 0.20 clears a 0.30 installment exactly,USD,0.30,0.30@2026-10-10,0.10@2026-10-05>1|0.20@2026-10-06>1,2026-10-06,saved,1=0.00,0.00,0.00
+F-17,partial_payment,Three partial payments clear 100.00 exactly,USD,100.00,100.00@2026-10-10,33.33@2026-10-05>1|33.33@2026-10-06>1|33.34@2026-10-07>1,2026-10-07,saved,1=0.00,0.00,0.00
+F-18,partial_payment,One payment split over two installments,USD,100.00,60@2026-10-10|40@2026-10-25,50@2026-10-05>1:30;2:20,2026-10-05,saved,1=30.00|2=20.00,50.00,0.00
+F-19,partial_payment,Third decimal in a payment refused,USD,100.00,100.00@2026-10-10,10.005@2026-10-05>1!too_many_decimals,2026-10-05,saved,1=100.00,100.00,0.00
+F-20,partial_payment,Negative payment refused,USD,100.00,100.00@2026-10-10,-5@2026-10-05>1!must_be_positive,2026-10-05,saved,1=100.00,100.00,0.00
+F-21,partial_payment,LBP pay one pound,LBP,9000000,4500000@2026-10-10|4500000@2026-10-25,1@2026-10-05>1,2026-10-05,saved,1=4499999|2=4500000,8999999,0
+F-22,partial_payment,LBP decimals in a payment refused,LBP,9000000,9000000@2026-10-10,1500000.5@2026-10-05>1!too_many_decimals,2026-10-05,saved,1=9000000,9000000,0
+F-23,partial_payment,LBP one pound more than outstanding is refused,LBP,9000000,9000000@2026-10-10,9000001@2026-10-05>1!exceeds_outstanding,2026-10-05,saved,1=9000000,9000000,0
+F-24,overdue,Spec example on its due date: nothing overdue yet,USD,100.00,60@2026-10-10|40@2026-10-25,30@2026-10-10>1,2026-10-10,saved,1=30.00|2=40.00,70.00,0.00
+F-25,overdue,Spec example the day after (TC-6.1): USD 30 overdue,USD,100.00,60@2026-10-10|40@2026-10-25,30@2026-10-10>1,2026-10-11,saved,1=30.00|2=40.00,70.00,30.00
+F-26,overdue,One cent left the day after the due date is overdue,USD,100.00,60@2026-10-10|40@2026-10-25,59.99@2026-10-09>1,2026-10-11,saved,1=0.01|2=40.00,40.01,0.01
+F-27,overdue,Fully paid before the due date is never overdue,USD,100.00,60@2026-10-10|40@2026-10-25,60@2026-10-09>1,2026-10-20,saved,1=0.00|2=40.00,40.00,0.00
+F-28,overdue,A payment received after the date does not count on that date,USD,100.00,60@2026-10-10|40@2026-10-25,60@2026-10-12>1,2026-10-11,saved,1=60.00|2=40.00,100.00,60.00
+F-29,overdue,The same payment counts from its received date,USD,100.00,60@2026-10-10|40@2026-10-25,60@2026-10-12>1,2026-10-12,saved,1=0.00|2=40.00,40.00,0.00
+F-30,overdue,LBP overdue the day after its due date,LBP,9000000,4500000@2026-10-10|4500000@2026-10-25,1500000@2026-10-10>1,2026-10-11,saved,1=3000000|2=4500000,7500000,3000000
