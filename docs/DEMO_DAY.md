@@ -72,6 +72,24 @@ For restricted staff access, replace staff1 with staff2 (attendance) or staff3
 
 ## Verified baseline
 
+## Exact specification scenario (TD-33)
+
+The opt-in scenario script creates fictional classes/family records and runs
+all six specification steps through real service APIs. Billing is checked
+historically on **11 October 2026**; the compatible makeup lesson is upcoming.
+The expected result is availability 0, USD 30 overdue of USD 70 outstanding,
+and a saved French reminder draft. No message is delivered or money transferred.
+
+~~~bash
+kubectl -n tutordesk-demo exec deployment/web -- python scripts/spec_scenario.py --allow-demo-scenario
+~~~
+
+For Compose, use docker compose -f compose.microservices.yaml exec -T web
+followed by the same Python command. The integration workflow runs this on
+both Docker Compose and Kubernetes.
+
+## Verified baseline
+
 PR [#32](https://github.com/Lea0375/TutorDesk/pull/32) merged as
 fb54cac378529c46720bb31cfe73c90d5750c722.
 
