@@ -110,6 +110,13 @@ def login():
         password=request.form.get('password','')
         try:
             clear_identity()
+            if callable(getattr(type(repository()), 'authenticate', None)):
+                token=repository().authenticate(username,password)
+                if token:
+                    session['family_token']=token
+                    session.permanent=True
+                    return redirect(url_for('family_portal.dashboard'))
+                return render_template('family_login.html',error=t('family_access.failure')),401
             user=repository().credential(username) if USERNAME.fullmatch(username) else None
             digest=user['password_hash'] if user else DUMMY_HASH
             candidate=password if len(password)<=256 else ''

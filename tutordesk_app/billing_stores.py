@@ -28,9 +28,14 @@ def _day(value):
 
 class BillingStatementStore(StatementStore):
     def statement_data(self, family_id, start, end):
-        with self.connect() as conn:
-            family = conn.execute('''SELECT id,parent_name,phone,email,preferred_language::text AS preferred_language
-                FROM families WHERE center_id=%s AND id=%s''', (self.center_id, family_id)).fetchone()
+        from .service_client import configured,call
+        if configured('ACADEMIC'):
+            profile=call('ACADEMIC','/v1/families/family_profile',{'args':[family_id]})
+            family=profile['family'] if profile else None
+        else:
+            with self.connect() as conn:
+                family = conn.execute('''SELECT id,parent_name,phone,email,preferred_language::text AS preferred_language
+                    FROM families WHERE center_id=%s AND id=%s''', (self.center_id, family_id)).fetchone()
         if family is None:
             return None                      # another center's family, or none: Not found
         data = billing_get(g.staff, family_path(family_id, 'statement'),
@@ -52,6 +57,9 @@ class BillingStatementStore(StatementStore):
         return {'family': family, 'installments': installments, 'allocations': allocations, 'earlier': earlier}
 
     def _names(self, student_ids, enrollment_ids):
+        from .service_client import configured,call
+        if configured('ACADEMIC'):
+            return call('ACADEMIC','/v1/directory/names',{'args':[student_ids,enrollment_ids]})
         if not student_ids and not enrollment_ids:
             return {}, {}
         with self.connect() as conn:

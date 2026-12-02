@@ -79,7 +79,7 @@ def create_app(database_url=None, jwt_secret=None):
         with db() as conn:
             rows = conn.execute(f'''SELECT {COLUMNS} FROM parent_notices WHERE center_id = %s AND family_id = %s
                                     ORDER BY created_at DESC, id''', (g.center_id, family)).fetchall()
-        return {'notices': [as_json(r) for r in rows]}
+        return {'notices': [as_json(r) for r in rows if g.role in ROLES_BY_KIND[r['kind']]]}
 
     @app.get('/families/<family_id>/notices/<notice_id>')
     @require_role(*ALL_ROLES)
@@ -89,6 +89,8 @@ def create_app(database_url=None, jwt_secret=None):
             return {'error': 'not found'}, 404
         with db() as conn:
             row = find(conn, family, notice)
+        if row and g.role not in ROLES_BY_KIND[row['kind']]:
+            return {'error':'your role cannot do this'},403
         return (as_json(row), 200) if row else ({'error': 'not found'}, 404)
 
     # Save a prepared notice as a Draft. The recipient comes from the family's saved profile (sent by the website).
@@ -153,3 +155,4 @@ def create_app(database_url=None, jwt_secret=None):
         return {'result': 'sent' if sent else 'already_sent', 'notice': as_json(sent or row)}
 
     return app
+

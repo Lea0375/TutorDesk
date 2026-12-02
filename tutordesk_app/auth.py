@@ -99,6 +99,13 @@ def login():
         if old:
             repo().revoke(old)
         session.clear()
+        if callable(getattr(type(repo()), 'authenticate', None)):
+            token=repo().authenticate(username,password)
+            if not token:
+                return render_template('login.html',error=FAILURE),401
+            session['auth_token']=token
+            session.permanent=True
+            return redirect(url_for('auth.workspace'))
         user = repo().credential(username) if USERNAME.fullmatch(username) else None
         digest = user['password_hash'] if user else DUMMY_HASH
         candidate = password if len(password) <= 256 else ''

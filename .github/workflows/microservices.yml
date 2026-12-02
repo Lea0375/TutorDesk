@@ -1,0 +1,49 @@
+name: Four-service integration
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests/test_service_clients.py
+      - name: Independent Academic tests
+        working-directory: services/academic
+        run: python -m pytest -q
+      - name: Independent Identity tests
+        working-directory: services/identity
+        run: python -m pytest -q
+  docker:
+    needs: unit
+    runs-on: ubuntu-latest
+    env:
+      DEMO_DATABASE_PASSWORD: ci-only-disposable-db-password
+      TUTORDESK_SECRET_KEY: ci-only-session-secret-at-least-32-characters
+      TUTORDESK_JWT_SECRET: ci-only-service-secret-at-least-32-characters
+      TUTORDESK_DEMO_PASSWORD: CI-only-demo-password-430!
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start all four services with independent databases
+        run: docker compose -f compose.microservices.yaml up -d --build --wait --wait-timeout 240
+      - name: Import fictional records into each owner database
+        run: docker compose -f compose.microservices.yaml --profile setup run --rm seed
+      - name: Verify both centers and both account types over HTTP
+        run: docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py
+      - name: Restart the services without losing accounts or bookings
+        run: |
+          docker compose -f compose.microservices.yaml restart academic identity documents billing
+          docker compose -f compose.microservices.yaml up -d --wait --wait-timeout 120
+          docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py --read-only
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f compose.microservices.yaml logs --no-color --tail 60
+      - name: Remove disposable CI volumes only
+        if: always()
+        run: docker compose -f compose.microservices.yaml down -v
