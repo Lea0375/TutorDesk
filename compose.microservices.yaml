@@ -78,6 +78,7 @@ services:
     environment:
       DATABASE_URL: postgresql://tutordesk:${DEMO_DATABASE_PASSWORD}@app-db:5432/tutordesk
       TUTORDESK_SECRET_KEY: ${TUTORDESK_SECRET_KEY:?Run setup first}
+      TUTORDESK_DEMO_PASSWORD: ${TUTORDESK_DEMO_PASSWORD:?Run setup first}
       TUTORDESK_JWT_SECRET: ${TUTORDESK_JWT_SECRET}
       BILLING_URL: http://billing:8000
       DOCUMENTS_URL: http://documents:8000

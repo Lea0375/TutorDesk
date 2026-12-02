@@ -41,9 +41,32 @@ jobs:
           docker compose -f compose.microservices.yaml restart academic identity documents billing
           docker compose -f compose.microservices.yaml up -d --wait --wait-timeout 120
           docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py --read-only
+      - name: Stop Compose before checking Kubernetes
+        run: docker compose -f compose.microservices.yaml down
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: tutordesk-test
+          wait: 120s
+      - name: Load the same five images into Kubernetes
+        run: kind load docker-image --name tutordesk-test tutordesk-web:demo tutordesk-academic:demo tutordesk-billing:demo tutordesk-documents:demo tutordesk-identity:demo
+      - name: Deploy persistent databases and verify the Kubernetes demo
+        run: python scripts/deploy_k8s_demo.py --apply
+      - name: Verify Kubernetes pod replacement preserves data
+        run: |
+          kubectl -n tutordesk-demo rollout restart deployment/academic deployment/identity
+          kubectl -n tutordesk-demo rollout status deployment/academic --timeout=180s
+          kubectl -n tutordesk-demo rollout status deployment/identity --timeout=180s
+          kubectl -n tutordesk-demo exec deployment/web -- python scripts/smoke_microservices.py --read-only
       - name: Logs on failure
         if: failure()
-        run: docker compose -f compose.microservices.yaml logs --no-color --tail 60
+        run: |
+          docker compose -f compose.microservices.yaml logs --no-color --tail 60
+          kubectl -n tutordesk-demo get pods,pvc || true
+          kubectl -n tutordesk-demo logs -l app=web --tail=60 || true
+          kubectl -n tutordesk-demo logs -l app=academic --tail=60 || true
+          kubectl -n tutordesk-demo logs -l app=identity --tail=60 || true
       - name: Remove disposable CI volumes only
         if: always()
-        run: docker compose -f compose.microservices.yaml down -v
+        run: |
+          docker compose -f compose.microservices.yaml down -v
+          kind delete cluster --name tutordesk-test || true

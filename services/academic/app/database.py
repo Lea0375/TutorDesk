@@ -1,7 +1,7 @@
-"""Database connections. If ACADEMIC_DB_SCHEMA is set (e.g. "academic"), every
-connection works only inside that schema, so Academic can share one PostgreSQL
-server with other services while still owning its own tables (Render's free
-plan allows one database)."""
+"""Academic connections. Optional schema isolation has no public-table fallback.
+
+The supplied demo uses an independent database for every service.
+"""
 import os
 import re
 
