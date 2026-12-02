@@ -1,0 +1,25 @@
+# TD-27: restart persistence test (NF-2, TN-2). Starts the website, the Billing service and
+# PostgreSQL in Docker, saves an enrollment, an attendance mark and a payment, restarts the
+# services, and checks every field is unchanged. Runs on every push and pull request.
+name: td27-restart-persistence
+on: [push, pull_request]
+
+jobs:
+  restart-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Start website, Billing and database
+        run: docker compose -f compose.restart.yaml up -d --build
+      - name: Save records, restart, compare every field
+        run: python scripts/restart_check.py
+      - name: Service logs (only if something failed)
+        if: failure()
+        run: docker compose -f compose.restart.yaml logs --no-color
+      - name: Clean up
+        if: always()
+        run: docker compose -f compose.restart.yaml down -v
