@@ -1,6 +1,6 @@
-# TD-24/TD-25: the website's Overdue and Tuition plan pages, tested against the real Billing service
+# TD-24/TD-25/TD-29: the website's Overdue, Tuition plan and Notice pages, tested against the real Billing
 # (services/billing) and PostgreSQL, Billing in its own schema as on Render.
-name: td24-td25-billing-pages
+name: website-billing-documents-pages
 on: [push, pull_request]
 
 jobs:
@@ -25,4 +25,4 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt -r services/billing/requirements.txt
       - run: python scripts/db_migrate.py
-      - run: python -m pytest tests/test_overdue.py tests/test_plans.py tests/test_translations.py -v
+      - run: python -m pytest tests/test_overdue.py tests/test_plans.py tests/test_translations.py tests/test_notices.py tests/test_notices_postgres.py tests/test_documents_notices.py -v

@@ -1,0 +1,24 @@
+# Runs the Documents service alone on your laptop: docker compose up -d --build
+services:
+  documents-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: documents
+      POSTGRES_USER: documents
+      POSTGRES_PASSWORD: documents_dev_pw   # local dev only
+    ports: ["5436:5432"]
+    volumes: [documents_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U documents -d documents"]
+      interval: 5s
+      retries: 10
+  documents:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://documents:documents_dev_pw@documents-db:5432/documents
+      TUTORDESK_JWT_SECRET: local-dev-secret-change-me-0123456789abcdef
+    ports: ["8004:8000"]
+    depends_on:
+      documents-db: {condition: service_healthy}
+volumes:
+  documents_data:

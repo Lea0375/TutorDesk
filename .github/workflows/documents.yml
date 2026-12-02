@@ -1,0 +1,60 @@
+# CI for the Documents service: runs on every push and pull request that touches it.
+name: documents-service
+on:
+  push:
+    branches: [main]
+    paths: ['services/documents/**', '.github/workflows/documents.yml']
+  pull_request:
+    paths: ['services/documents/**', '.github/workflows/documents.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/documents
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: documents
+          POSTGRES_PASSWORD: documents_ci_pw
+          POSTGRES_DB: documents
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U documents" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://documents:documents_ci_pw@localhost:5432/documents
+      TEST_DATABASE_URL: postgresql://documents:documents_ci_pw@localhost:5432/documents_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - name: Create test database
+        run: psql postgresql://documents:documents_ci_pw@localhost:5432/documents -c 'CREATE DATABASE documents_test'
+      - name: Apply migrations
+        run: python scripts/migrate.py
+      - name: API tests
+        run: python -m pytest -q tests
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image name (Docker names must be lowercase)
+        run: echo "IMAGE=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/tutordesk-documents" >> "$GITHUB_ENV"
+      - name: Build the Docker image
+        run: docker build -t "$IMAGE:${{ github.sha }}" services/documents
+      - name: Push to GitHub Container Registry (main only)
+        if: github.event_name == 'push'
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+          docker push "$IMAGE:${{ github.sha }}"
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
