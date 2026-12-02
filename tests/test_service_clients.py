@@ -9,8 +9,14 @@ import pytest
 from tutordesk_app import create_app
 from tutordesk_app.service_wire import pack,unpack
 from tutordesk_app.service_client import call,IdentityRepository
+from tutordesk_app.service_client import configured
 
 SECRET='test-only-microservices-secret-at-least-32'
+
+
+def test_database_helpers_can_check_configuration_without_a_web_request(monkeypatch):
+    monkeypatch.delenv('ACADEMIC_URL',raising=False)
+    assert not configured('ACADEMIC')
 
 
 def test_wire_preserves_ids_dates_times_and_exact_money():

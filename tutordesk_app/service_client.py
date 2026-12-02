@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError,URLError
 
-from flask import current_app,g,session
+from flask import current_app,g,session,has_app_context
 import jwt
 import psycopg
 from .service_wire import pack,unpack
@@ -15,7 +15,8 @@ ROLES={'owner_manager':'manager','attendance_staff':'attendance','billing_staff'
 
 
 def configured(service):
-    return bool(current_app.config.get(service+'_URL') or os.environ.get(service+'_URL'))
+    value=current_app.config.get(service+'_URL') if has_app_context() else None
+    return bool(value or os.environ.get(service+'_URL'))
 
 
 class CapacityError(psycopg.errors.CheckViolation):
