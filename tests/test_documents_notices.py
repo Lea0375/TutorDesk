@@ -8,9 +8,10 @@ import importlib.util
 import os
 import sys
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
@@ -136,7 +137,8 @@ def test_fee_notice_saved_and_sent_through_the_documents_service(stack):
     assert detail.status_code == 200 and 'USD 100.00 restant dû' in detail.data.decode()
     listed = site.get(f'/families/{family}/notices')
     assert listed.status_code == 200 and notice_id in listed.data.decode()
-    assert date.today().strftime('%d/%m/%Y') in listed.data.decode()
+    # Shown as the center's date (Beirut), which differs from the server's UTC date around midnight.
+    assert datetime.now(ZoneInfo('Asia/Beirut')).strftime('%d/%m/%Y') in listed.data.decode()
 
     sent = site.post(f'/families/{family}/notices/{notice_id}/sent', data={'csrf': csrf(site, saved.headers['Location'])})
     assert sent.status_code == 302 and 'done=sent' in sent.headers['Location']
