@@ -1,5 +1,5 @@
 """Management screens share the center blueprint's permission and CSRF guards."""
-from flask import abort,current_app,flash,g,redirect,render_template,request,url_for
+from flask import abort,current_app,flash,g,jsonify,redirect,render_template,request,url_for
 import psycopg
 from .center_routes import bp,require_roles
 from .management_store import ManagementStore
@@ -141,8 +141,14 @@ def enroll_existing(identity):
     if request.method=='POST':
         try:
             enrollment=store().enroll_existing(identity,values)
+            if request.headers.get('X-TD17-Async')=='1':
+                return jsonify(state='saved',url=url_for('center.enrollment_receipt',identity=enrollment))
             return redirect(url_for('center.enrollment_receipt',identity=enrollment))
         except (ValueError,FormError) as exc:error=str(exc)
         except psycopg.IntegrityError:error='Enrollment was not confirmed. Check available places, existing enrollment and archived records.'
+    if error and request.headers.get('X-TD17-Async')=='1':
+        return jsonify(state='rejected',error=error),422
+    from datetime import datetime,timezone
+    upcoming=[lesson for lesson in g.center_data.availability() if lesson['starts_at']>=datetime.now(timezone.utc)]
     return render_template('existing_enrollment.html',item=item,family=family,values=values,submission_id=submission,
-        sessions=g.center_data.availability(),error=error),422 if error else 200
+        sessions=upcoming,error=error),422 if error else 200

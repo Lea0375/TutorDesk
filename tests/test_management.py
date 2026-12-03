@@ -197,3 +197,23 @@ def test_existing_child_enrollment_preserves_family_student_and_submission(conte
         assert conn.execute('SELECT (SELECT count(*) FROM families),(SELECT count(*) FROM students)').fetchone()==before
         assert conn.execute('SELECT student_id FROM enrollments WHERE id=%s',(enrollment,)).fetchone()[0]==child
     with pytest.raises(ValueError):ManagementStore(url,CENTERS[1]).enroll_existing(child,dict(values,submission_id=str(uuid4())))
+
+
+def test_existing_enrollment_async_response_uses_saved_recovery_contract():
+    staff=MemoryStaff();student,family,enrollment=uuid4(),uuid4(),uuid4()
+    class Records:
+        def record(self,kind,key):
+            if kind=='students':return dict(id=student,family_id=family,first_name='Lina',last_name='Saad')
+            return dict(id=family,parent_name='Nadine',preferred_language='en')
+        def enroll_existing(self,key,values):
+            assert key==student
+            if values.get('tuition_amount')=='bad':raise ValueError('Check tuition')
+            return enrollment
+    class Center:
+        def availability(self):return []
+    app=create_app(dict(TESTING=True,AUTH_REPOSITORY=staff,MANAGEMENT_STORE_FACTORY=lambda *_:Records(),CENTER_REPOSITORY_FACTORY=lambda *_:Center()))
+    client=app.test_client();signin(client,'owner');path='/manage/students/'+str(student)+'/enroll'
+    response=client.post(path,data=dict(csrf=csrf(client,path),tuition_amount='100'),headers={'X-TD17-Async':'1'})
+    assert response.status_code==200 and response.json==dict(state='saved',url='/enrollments/'+str(enrollment))
+    response=client.post(path,data=dict(csrf=csrf(client,path),tuition_amount='bad'),headers={'X-TD17-Async':'1'})
+    assert response.status_code==422 and response.json['state']=='rejected'
