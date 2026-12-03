@@ -49,12 +49,12 @@ def centers():
         try:
             if request.form.get('action')=='create':
                 target=accounts().create_center(principal,request.form.get('name',''))
-                context=accounts().context(principal,str(target))
-                if configured('ACADEMIC'):
-                    call('ACADEMIC','/v1/management/ensure_center',{'args':[request.form.get('name','')],'kwargs':{}},actor=context)
+
             else:
                 target=UUID(request.form.get('staff_id',''))
-                accounts().context(principal,target) # verify grant before changing the session
+            context=accounts().context(principal,target) # verify grant before changing the session
+            if configured('ACADEMIC'):
+                call('ACADEMIC','/v1/management/ensure_center',{'args':[context['center_name']],'kwargs':{}},actor=context)
             session['active_staff_id']=str(target)
             # Never carry TD-17 per-person recovery state into the other center.
             return redirect(url_for('auth.workspace'))

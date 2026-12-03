@@ -114,7 +114,9 @@ def create_app(database_url=None, jwt_secret=None):
             return {'code':'roster','message':str(exc)},422
         except LookupError:
             return {'code':'not_found'},404
-        except (ValueError, TypeError, KeyError):
+        except ValueError as exc:
+            return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError, KeyError):
             return {'code':'invalid'},422
         except psycopg.errors.NoDataFound:
             return {'code':'not_found'},404

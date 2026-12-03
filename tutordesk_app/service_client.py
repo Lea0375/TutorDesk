@@ -60,6 +60,7 @@ def call(service,path,body,actor=None):
     if status==503 or status>=500:raise psycopg.OperationalError('Service unavailable')
     if status in (401,403):raise PermissionError
     if status==404:raise LookupError
+    if code=='validation':raise ValueError(str(answer.get('message') or 'Check the submitted details.')[:300])
     if code=='class_form':
         from .class_store import ClassFormError
         raise ClassFormError(answer['fields'])

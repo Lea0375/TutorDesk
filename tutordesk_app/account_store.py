@@ -32,6 +32,8 @@ class AccountStore:
         with self.connect() as conn:
             self.authorize(conn,principal)
             if not conn.execute("SELECT 1 FROM staff s WHERE s.id=%s AND (s.role='owner' OR EXISTS(SELECT 1 FROM owner_center_access a WHERE a.owner_staff_id=s.id))",(principal['id'],)).fetchone():raise PermissionError
+            existing=conn.execute('''SELECT s.id FROM staff s JOIN centers c ON c.id=s.center_id WHERE lower(c.name)=lower(%s) AND (s.id=%s OR EXISTS(SELECT 1 FROM owner_center_access a WHERE a.owner_staff_id=%s AND a.target_staff_id=s.id)) ORDER BY s.id LIMIT 1''',(name,principal['id'],principal['id'])).fetchone()
+            if existing:return existing['id']
             cid=conn.execute('INSERT INTO centers(name) VALUES(%s) RETURNING id',(name,)).fetchone()['id']
             sid=conn.execute("INSERT INTO staff(center_id,full_name,email,role,access_role) VALUES(%s,%s,%s,'owner','owner_manager') RETURNING id",(cid,principal['full_name'],principal['email'])).fetchone()['id']
             conn.execute('INSERT INTO owner_center_access(center_id,owner_staff_id,target_staff_id) VALUES(%s,%s,%s)',(principal['center_id'],principal['id'],sid))

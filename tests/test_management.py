@@ -135,3 +135,13 @@ def test_release_migrations_have_unique_numbers():
     names=[p.name for p in migration_plan()]
     assert '031_management.sql' in names
     assert len(names)==len({name.split('_')[0] for name in names})
+
+
+def test_new_center_creation_is_owned_and_idempotent(context):
+    _,_,data,actor=context
+    name='Owner-created center '+uuid4().hex
+    target=data.create_center(actor,name)
+    assert data.create_center(actor,name)==target
+    assert data.context(actor,target)['center_name']==name
+    restricted=dict(actor,id=identity(CENTERS[0],'staff',1),access_role='attendance_staff')
+    with pytest.raises(PermissionError):data.create_center(restricted,'Forged center')

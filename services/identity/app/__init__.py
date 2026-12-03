@@ -137,7 +137,8 @@ def create_app(database_url=None,jwt_secret=None):
             return {'result':pack(result)}
         except PermissionError:return {'code':'forbidden'},403
         except LookupError:return {'code':'not_found'},404
-        except (ValueError,TypeError,KeyError,IndexError):return {'code':'invalid'},422
+        except ValueError as exc:return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError,KeyError,IndexError):return {'code':'invalid'},422
         except psycopg.IntegrityError:return {'code':'integrity'},422
 
 
@@ -170,13 +171,15 @@ def create_app(database_url=None,jwt_secret=None):
                         if not record:raise LookupError
                         with connect(app.config['DATABASE_URL']) as conn:
                             conn.execute('INSERT INTO family_directory(id,center_id,parent_name) VALUES(%s,%s,%s) ON CONFLICT(id) DO UPDATE SET parent_name=excluded.parent_name WHERE family_directory.center_id=excluded.center_id',(args[1],actor['center_id'],record['family']['parent_name']))
-                    if operation in ('issue_setup','login_name'):result=getattr(data,operation)(args[0],actor,*args[1:])
+                    if operation=='issue_setup':result=data.issue_setup(actor,args[0],*args[1:])
+                    elif operation=='login_name':result=data.login_name(args[0],actor,*args[1:])
                     else:result=getattr(data,operation)(actor,*args)
                 else:return {'code':'not_found'},404
             return {'result':pack(result)}
         except PermissionError:return {'code':'forbidden'},403
         except LookupError:return {'code':'not_found'},404
-        except (ValueError,TypeError,KeyError,IndexError):return {'code':'invalid'},422
+        except ValueError as exc:return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError,KeyError,IndexError):return {'code':'invalid'},422
         except psycopg.IntegrityError:return {'code':'integrity'},422
 
     return app

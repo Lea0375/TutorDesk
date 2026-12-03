@@ -39,6 +39,10 @@ def main():
     restricted.login('jounieh.staff2@demo.tutordesk.test',password)
     assert restricted.request('/account/centers')[0]==403
     assert restricted.request('/manage/classes')[0]==403
+    extra='Owner Center '+uuid4().hex[:10]
+    code,body,_=manager.post('/account/centers',dict(action='create',name=extra));assert code==200 and extra in body
+    assert manager.request('/classes')[0]==200
+    assert manager.post('/account/centers',dict(action='switch',staff_id=identity(CENTERS[0],'staff',0)))[0]==200
     print('PASS: owner can switch only between explicit grants; restricted staff cannot')
     suffix=uuid4().hex[:12]
     values=dict(name='Smoke Class '+suffix,subject='French',level='Bac',bac_track='',exam_period='',max_enrollment='10',weekday='1',start_time='10:00',end_time='11:00',start_date='2026-12-01',end_date='2026-12-31',submission_id=uuid4())
@@ -61,7 +65,7 @@ def main():
     enrollment=path.split('/')[-1]
     code,body,_=manager.request('/api/search?'+urlencode(dict(resource='families',q='Smoke Parent '+suffix)));assert code==200
     family=json.loads(body)['items'][0]['id'];username='smoke.parent.'+suffix+'@demo.test';new_password='Private-parent-'+suffix+'!'
-    code,body,_=manager.post('/accounts/family/'+family+'/setup',dict(username=username));assert code==200
+    code,body,_=manager.post('/accounts/family/'+family+'/setup',dict(username=username));assert code==200,('Family setup failed',code)
     link=unescape(re.search(r'id="setup-link" value="([^"]+)"',body).group(1));path=urlparse(link).path+'?'+urlparse(link).query
     parent=Browser();assert parent.request(path)[0]==200
     code,body,where=parent.post('/account/setup',dict(password=new_password,confirm=new_password));assert code==200 and where=='/family/login'
