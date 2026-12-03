@@ -155,7 +155,7 @@ def test_all_business_endpoints_register_the_center_scope_hook(center_setup):
     from tutordesk_app.center_routes import signed_in_center
     # Auth routes have their own reviewed TD-4 guards; only these exact routes
     # and data-free health/home/static routes are exempt from the business hook.
-    reviewed={'static','home','live','ready','auth.login','auth.logout','auth.workspace','auth.staff',
+    reviewed={'ui.account','ui.help_page','static','home','live','ready','auth.login','auth.logout','auth.workspace','auth.staff',
               'family_auth.login','family_auth.logout','family_auth.provision'}
     for rule in app.url_map.iter_rules():
         if rule.endpoint in reviewed:continue

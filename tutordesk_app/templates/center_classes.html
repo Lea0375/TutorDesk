@@ -10,7 +10,7 @@
 .live-status.paused .live-dot{background:#b0a8bd;box-shadow:none}
 .class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-top:22px}
 .class-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px;display:flex;flex-direction:column;gap:14px}
-.class-card h2{margin:0;font-size:17px}.class-meta{color:var(--muted);font-size:14px;margin:2px 0 0}
+.class-card h2{margin:0;font-size:18px}.class-detail-link{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:650;text-decoration:none;display:flex;justify-content:space-between}.class-meta{color:var(--muted);font-size:14px;margin:2px 0 0}
 .seats{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2)}
 .bar{flex:1;height:8px;background:#eeebf4;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand);border-radius:999px;transition:width .5s}
 .sessions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -24,8 +24,8 @@ details summary{cursor:pointer;color:var(--brand);font-size:14px;font-weight:600
 details[open] summary{margin-bottom:6px}
 .empty{text-align:center;padding:48px 20px}
 </style>
-{% set upcoming_n = 4 %}
-<div class="page-head"><div><h1>{{ t('places.title') }}</h1><p class="sub">{{ g.staff.center_name }} · {{ t('places.intro') }}</p></div>
+{% set upcoming_n = 3 %}
+<div class="page-head"><div><h1>{{ t('places.title') }}</h1><p class="sub">{{ g.staff.center_name }} · {{ t('ui.classes_hint') }}</p></div>
 <div class="head-actions"><span class="live-status" id="live-status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>{{ t('places.live') }}</span></span>
 <a class="btn light" href="{{ url_for('center.class_list') }}">{{ t('class.manage_link') }}</a>
 {% if g.staff.access_role in ['owner_manager','attendance_staff'] %}<a class="btn" href="{{ url_for('center.enrollment') }}">{{ t('home.enroll') }}</a>{% endif %}</div></div>
@@ -36,20 +36,20 @@ details[open] summary{margin-bottom:6px}
 </span>
 {%- endmacro %}
 
+<form method="get" class="list-tools" role="search"><label><span class="visually-hidden">{{ t('ui.search') }}</span><input type="search" name="q" value="{{ query }}" placeholder="{{ t('ui.search_hint') }}" maxlength="200"></label><button type="submit">{{ t('ui.search') }}</button>{% if query %}<a class="btn light" href="{{ url_for('center.classes') }}">{{ t('ui.clear') }}</a>{% endif %}</form>
 {% if sessions %}<div class="class-grid">
 {% for group in sessions|groupby('class_id', default='')|sort(attribute='list.0.class_name') %}{% set items = group.list|sort(attribute='starts_at') %}{% set first = items[0] %}{% set cap = first.max_enrollment|default(0) %}
 {% set upcoming = items|selectattr('starts_at', 'ge', now)|list %}{% set shown = (upcoming or items)[:upcoming_n] %}
 {% set nxt = shown[0] %}
-<article class="class-card">
+<article class="class-card" data-weekday="{{ first.weekday }}" data-day-name="{{ t(('day.sunday','day.monday','day.tuesday','day.wednesday','day.thursday','day.friday','day.saturday')[first.weekday]) }}" data-next="{{ nxt.occurrence_id }}">
 <div><h2>{{ first.class_name }}</h2>
 <p class="class-meta">{{ t(('day.sunday','day.monday','day.tuesday','day.wednesday','day.thursday','day.friday','day.saturday')[first.weekday]) }} · <bdi dir="ltr">{{ first.start_time.strftime('%H:%M') }}–{{ first.end_time.strftime('%H:%M') }}</bdi> · {{ t('places.capacity', count=cap) }}</p></div>
 <div class="seats"><span>{{ t('places.next') }}</span>
 <span class="bar" aria-hidden="true"><i data-bar="{{ nxt.occurrence_id }}" data-capacity="{{ cap }}" style="width:{{ ((cap - [nxt.available_places,0]|max) / cap * 100)|round|int if cap else 0 }}%"></i></span>
 {{ badge(nxt) }}</div>
 <ul class="sessions">{% for item in shown %}<li><bdi dir="ltr">{{ item.starts_at|center_time(item.timezone) }}</bdi>{{ badge(item) }}</li>{% endfor %}</ul>
-{% if items|length > shown|length %}<details><summary>{{ t('places.show_all', count=items|length) }}</summary>
-<ul class="sessions">{% for item in items if item not in shown %}<li><bdi dir="ltr">{{ item.starts_at|center_time(item.timezone) }}</bdi>{{ badge(item) }}</li>{% endfor %}</ul></details>{% endif %}
-</article>{% endfor %}
+{% if first.class_id %}<a class="session-schedule-link" href="{{ url_for('center.class_sessions', identity=first.class_id) }}">{{ t('access.view_sessions') }} <span class="session-count">{{ items|length }}</span></a>{% endif %}
+{% if first.class_id %}<a class="class-detail-link" href="{{ url_for('center.class_detail', identity=first.class_id) }}">{{ t('ui.details') }}</a>{% endif %}</article>{% endfor %}
 </div>{% else %}
 <section class="card empty"><h2>{{ t('places.none') }}</h2><p class="muted">{{ t('places.none_hint') }}</p>
 {% if g.staff.access_role == 'owner_manager' %}<a class="btn" href="{{ url_for('center.new_class') }}">{{ t('class.create') }}</a>{% endif %}</section>{% endif %}
@@ -89,6 +89,7 @@ details[open] summary{margin-bottom:6px}
           var item = byId[bar.dataset.bar], cap = +bar.dataset.capacity;
           if (item && cap) bar.style.width = Math.round((cap - Math.max(item.available_places, 0)) / cap * 100) + '%';
         });
+        document.dispatchEvent(new Event('td:places-updated'));
         status.classList.remove('paused');
         status.lastChild.textContent = LIVE;
       })
@@ -99,4 +100,5 @@ details[open] summary{margin-bottom:6px}
   }
   setInterval(refresh, 3000);
 })();
-</script>{% endblock %}
+</script>
+<nav class="pagination" aria-label="{{ t('nav.classes') }}">{% if page>1 %}<a class="btn light" href="{{ url_for('center.classes',page=page-1,q=query) }}">{{ t('access.previous') }}</a>{% endif %}<span>{{ t('access.page',page=page,pages=pages) }}</span>{% if page<pages %}<a class="btn light" href="{{ url_for('center.classes',page=page+1,q=query) }}">{{ t('access.next') }}</a>{% endif %}</nav>{% endblock %}

@@ -14,7 +14,7 @@ ALL=('owner_manager','attendance_staff','billing_staff')
 POLICY={
     'center.search':ALL,'center.records':ALL,'center.record':ALL,'center.edit_record':OWNER,
     'center.billing':BILLING,'center.family_billing':BILLING,
-    'center.classes':ALL,'center.live_places':ALL,
+    'center.class_sessions':ALL,'center.classes':ALL,'center.live_places':ALL,
     'center.enrollment':ACADEMIC,'center.enrollment_receipt':ACADEMIC,
     'center.families':ALL,'center.family_profile':ALL,'center.edit_family':ACADEMIC,
     'center.class_list':ALL,'center.new_class':OWNER,'center.class_detail':ALL,

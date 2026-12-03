@@ -1,7 +1,7 @@
 """Flask app factory. Feature modules can be registered here as blueprints."""
 import os
 from datetime import timedelta
-from flask import Flask, jsonify, render_template
+from flask import Flask, g, jsonify, redirect, url_for, render_template
 import psycopg
 
 
@@ -40,6 +40,8 @@ def create_app(test_config=None):
     init_permissions(app)
     from .i18n import init_i18n
     init_i18n(app)
+    from .ui import init_ui
+    init_ui(app)
     from .center_routes import init_center_routes
     from . import family_routes  # noqa: F401  TD-13 pages join the center blueprint
     from . import class_routes  # noqa: F401  TD-6/TD-7 class setup pages join the center blueprint
@@ -60,6 +62,8 @@ def create_app(test_config=None):
 
     @app.get('/')
     def home():
+        if g.staff: return redirect(url_for('auth.workspace'))
+        if getattr(g,'family',None): return redirect(url_for('family_portal.dashboard'))
         return render_template('home.html')
 
     @app.get('/health/live')
@@ -81,3 +85,4 @@ def create_app(test_config=None):
         return jsonify(status='ready')
 
     return app
+

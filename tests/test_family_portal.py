@@ -101,7 +101,8 @@ def test_ac1_dashboard_lists_only_this_familys_children_and_classes(setup):
     page = family_client(app, ids['haddad']).get('/family/')
     assert page.status_code == 200
     text = page.data.decode()
-    assert 'Welcome, Maya Haddad' in text
+    assert 'Welcome, Maya</h1>' in text
+    assert 'Maya Haddad' in text
     assert 'Karim Haddad' in text and 'Lina Haddad' in text
     assert 'Math GS' in text and 'Tuesday' in text and '16:00–17:30' in text
     assert 'Français 3e' in text and 'Thursday' in text and '15:00–16:00' in text
