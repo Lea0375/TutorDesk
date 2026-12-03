@@ -16,6 +16,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 from urllib.error import HTTPError, URLError
@@ -26,6 +27,8 @@ from flask import current_app
 
 TIMEOUT_SECONDS = 5
 TOKEN_SECONDS = 60
+READ_TIMEOUT_SECONDS = 8
+log = logging.getLogger(__name__)
 # Website roles (TD-4) -> Billing service roles. Anything else gets no Billing access.
 ROLE_MAP = {'owner_manager': 'manager', 'billing_staff': 'billing', 'attendance_staff': 'attendance'}
 
@@ -64,7 +67,7 @@ def _http_get(url, headers, method='GET', body=None):
         data = json.dumps(body).encode()
         headers = dict(headers, **{'Content-Type': 'application/json'})
     try:
-        with urlopen(Request(url, data=data, headers=headers, method=method), timeout=TIMEOUT_SECONDS) as response:
+        with urlopen(Request(url, data=data, headers=headers, method=method), timeout=(READ_TIMEOUT_SECONDS if method=='GET' else TIMEOUT_SECONDS)) as response:
             return response.status, json.loads(response.read() or b'null')
     except HTTPError as error:
         try:
@@ -86,17 +89,30 @@ def billing_get(staff, path, params=None):
     if not base or len(secret) < 32:
         raise BillingUnavailable('BILLING_URL or TUTORDESK_JWT_SECRET is not configured')
     query = ('?' + urlencode({k: v for k, v in (params or {}).items() if v is not None})) if params else ''
-    headers = {'Authorization': 'Bearer ' + service_token(staff, secret), 'Accept': 'application/json'}
     transport = current_app.config.get('BILLING_TRANSPORT', _http_get)
-    try:
-        status, body = transport(base + path + query, headers)
-    except (URLError, OSError, ValueError) as error:
-        raise BillingUnavailable(f'Billing request failed: {type(error).__name__}') from None
-    if status == 404:
-        raise BillingNotFound(path)
-    if status != 200 or not isinstance(body, dict):
-        raise BillingUnavailable(f'Billing answered {status}')
-    return body
+    last_kind = 'unavailable'
+    for attempt in range(2):
+        # Fresh token for each bounded, read-only attempt. Never retry a payment
+        # or plan write here, and never return cached financial figures.
+        headers = {'Authorization': 'Bearer ' + service_token(staff, secret), 'Accept': 'application/json'}
+        try:
+            status, body = transport(base + path + query, headers)
+        except (URLError, OSError, ValueError) as error:
+            last_kind = type(error).__name__
+        else:
+            if status == 404:
+                raise BillingNotFound(path)
+            if status == 200 and isinstance(body, dict):
+                return body
+            last_kind = 'HTTP ' + str(status)
+            if status not in (200, 500, 502, 503, 504):
+                # Invalid authentication, permissions or other permanent errors
+                # need configuration correction, not repeated requests.
+                break
+        if attempt == 0:
+            continue
+    log.warning('Billing read unavailable (%s); route=%s', last_kind, path)
+    raise BillingUnavailable('Billing read failed: ' + last_kind)
 
 
 def family_path(family_id, suffix):

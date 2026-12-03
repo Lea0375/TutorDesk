@@ -40,3 +40,5 @@ TEXT = {
     'overdue.unavailable_text': 'The billing service could not be reached, so no figures are shown rather than out-of-date ones. Please try again in a minute.',
     'overdue.try_again': 'Try again',
 }
+
+TEXT['overdue.retrying'] = 'Retrying shortly. You can continue using the other sections.'

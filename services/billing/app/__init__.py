@@ -26,6 +26,11 @@ def create_app(database_url=None, jwt_secret=None):
     if len(app.config['JWT_SECRET']) < 32:
         raise RuntimeError('TUTORDESK_JWT_SECRET must be at least 32 characters')
 
+    @app.errorhandler(psycopg.Error)
+    def database_unavailable(error):
+        app.logger.warning('Billing database request failed; SQLSTATE=%s',getattr(error,'sqlstate',None))
+        return {'error':'Billing database temporarily unavailable'},503
+
     def db():
         return connect(app.config['DATABASE_URL'])
 

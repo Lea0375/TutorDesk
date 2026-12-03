@@ -28,7 +28,7 @@ def main():
         if conn.execute('SELECT 1 FROM demo_setup_receipts WHERE center_id=%s',(owner['center_id'],)).fetchone():return
         if not conn.execute('SELECT 1 FROM owner_center_access WHERE owner_staff_id=%s',(owner['id'],)).fetchone():
             data.create_center(owner,'Beirut Tutoring Center')
-    for login,role,label in [('demo.attendance','attendance_staff','Demo Attendance Staff'),('demo.billing','billing_staff','Demo Billing Staff')]:
+    for login,role,label in [('attendance.staff','attendance_staff','Rana Saliba'),('billing.staff','billing_staff','Karim Mansour')]:
         if not staff.credential(login):
             try:
                 staff.create_staff(owner,dict(full_name=label,email=login+'@tutordesk.test',username=login,access_role=role,password_hash=generate_password_hash(secrets.token_urlsafe(32))))
@@ -37,9 +37,9 @@ def main():
     family=uuid5(NAMESPACE_URL,'tutordesk-live-demo-family/'+str(owner['center_id']))
     student=uuid5(NAMESPACE_URL,'tutordesk-live-demo-student/'+str(owner['center_id']))
     with data.connect() as conn:
-        conn.execute("INSERT INTO families(id,center_id,parent_name,email,preferred_language) VALUES(%s,%s,'Demo Test Family','demo.parent@tutordesk.test','en') ON CONFLICT DO NOTHING",(family,owner['center_id']))
-        conn.execute("INSERT INTO students(id,center_id,family_id,first_name,last_name) VALUES(%s,%s,%s,'Demo','Student') ON CONFLICT DO NOTHING",(student,owner['center_id'],family))
-        conn.execute('INSERT INTO family_accounts(center_id,family_id,login_name,password_hash) VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING',(owner['center_id'],family,'demo.parent',generate_password_hash(secrets.token_urlsafe(32))))
+        conn.execute("INSERT INTO families(id,center_id,parent_name,email,preferred_language) VALUES(%s,%s,'Nadine Saad','nadine.saad@tutordesk.test','en') ON CONFLICT DO NOTHING",(family,owner['center_id']))
+        conn.execute("INSERT INTO students(id,center_id,family_id,first_name,last_name) VALUES(%s,%s,%s,'Lina','Saad') ON CONFLICT DO NOTHING",(student,owner['center_id'],family))
+        conn.execute('INSERT INTO family_accounts(center_id,family_id,login_name,password_hash) VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING',(owner['center_id'],family,'family.portal',generate_password_hash(secrets.token_urlsafe(32))))
         conn.execute('INSERT INTO demo_setup_receipts(center_id) VALUES(%s) ON CONFLICT DO NOTHING',(owner['center_id'],))
     print('Maya demo owner center access is ready; existing records were preserved.')
 

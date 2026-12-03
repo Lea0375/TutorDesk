@@ -39,3 +39,5 @@ TEXT = {
     'overdue.unavailable_text': "Le service de facturation est injoignable : aucun montant n'est affiché plutôt que des montants périmés. Réessayez dans une minute.",
     'overdue.try_again': 'Réessayer',
 }
+
+TEXT['overdue.retrying'] = 'Nouvelle tentative dans quelques secondes. Les autres rubriques restent accessibles.'

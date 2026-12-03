@@ -1,5 +1,5 @@
 {% extends 'auth_base.html' %}{% block title %}{{ t('families.title') }} · {{ t('app.name') }}{% endblock %}
-{% block content %}{% include '_family_styles.html' %}<div class="fam"><h1>{{ t('families.title') }}</h1><p>{{ g.staff.center_name }}</p>
+{% block content %}{% if g.staff.access_role=='owner_manager' %}<div class="head-actions"><a class="btn light" href="{{ url_for('center.manage_records',kind='families') }}">Manage records / archives</a><a class="btn light" href="{{ url_for('center.manage_records',kind='students') }}">Manage students</a></div>{% endif %}{% include '_family_styles.html' %}<div class="fam"><h1>{{ t('families.title') }}</h1><p>{{ g.staff.center_name }}</p>
 <p class="muted">{{ t('families.intro') }}</p>
 {% if families and incomplete %}<p class="warning" role="status">{{ t('families.incomplete_count', count=incomplete, total=families|length) }}</p>{% endif %}
 <section class="card scroll"><table><thead><tr><th>{{ t('families.col_parent') }}</th><th>{{ t('families.col_contact') }}</th>
