@@ -86,7 +86,7 @@ class StaffRepository:
             if row is None:
                 raise LookupError('Staff member is not available in your center.')
             if row['is_active'] and row['access_role']=='owner_manager' and role!='owner_manager':
-                count = conn.execute("SELECT count(*) AS n FROM staff st JOIN staff_credentials cr ON cr.center_id=st.center_id AND cr.staff_id=st.id WHERE st.center_id=%s AND st.is_active AND st.access_role='owner_manager'",
+                count = conn.execute("SELECT count(*) AS n FROM staff st WHERE st.center_id=%s AND st.is_active AND st.access_role='owner_manager' AND (EXISTS(SELECT 1 FROM staff_credentials cr WHERE cr.center_id=st.center_id AND cr.staff_id=st.id) OR EXISTS(SELECT 1 FROM owner_center_access a WHERE a.target_staff_id=st.id))",
                                      (actor['center_id'],)).fetchone()['n']
                 if count <= 1:
                     raise ValueError('Keep at least one active Owner/Manager for this center.')

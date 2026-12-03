@@ -128,3 +128,10 @@ def test_bootstrap_demo_access_does_not_reset_edited_data(context,monkeypatch):
         conn.execute("UPDATE families SET parent_name='Edited by the manager' WHERE id=%s",(family,))
     main()
     assert ManagementStore(url,actor['center_id']).record('families',family)['parent_name']=='Edited by the manager'
+
+
+def test_release_migrations_have_unique_numbers():
+    from scripts.db_migrate import migration_plan
+    names=[p.name for p in migration_plan()]
+    assert '031_management.sql' in names
+    assert len(names)==len({name.split('_')[0] for name in names})

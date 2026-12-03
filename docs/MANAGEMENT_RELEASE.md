@@ -40,7 +40,7 @@ restart. Existing accounts, passwords, classes and balances are never reset.
 ## Render release
 
 1. Merge only after all PR checks pass. Render's existing website deployment
-   runs the new additive migration `030_management.sql` during startup.
+   runs the new additive migration `031_management.sql` during startup.
 2. Billing and Documents configuration stays as it is. This release does not
    activate Identity/Academic URLs or migrate the live database into their schemas.
 3. If Identity and Academic are deployed, use this release's images/code for both;

@@ -55,6 +55,12 @@ class AccountStore:
                 if not target:raise LookupError
                 old=conn.execute('SELECT login_name FROM family_accounts WHERE center_id=%s AND family_id=%s',(actor['center_id'],identity)).fetchone()
                 if old and old['login_name']!=username:raise ValueError('Use the existing sign-in name for password recovery.')
+            if kind=='staff':
+                conflict=conn.execute('SELECT staff_id FROM staff_credentials WHERE login_name=%s',(username,)).fetchone()
+                if conflict and str(conflict['staff_id'])!=str(identity):raise ValueError('That sign-in name is already assigned to another staff account.')
+            else:
+                conflict=conn.execute('SELECT family_id FROM family_accounts WHERE login_name=%s',(username,)).fetchone()
+                if conflict and str(conflict['family_id'])!=str(identity):raise ValueError('That sign-in name is already assigned to another family account.')
             # The credential namespace is checked again transactionally on redemption.
             conn.execute('DELETE FROM account_setup_links WHERE kind=%s AND center_id=%s AND subject_id=%s',(kind,actor['center_id'],identity))
             conn.execute("INSERT INTO account_setup_links(token_hash,kind,center_id,subject_id,login_name,issued_by,expires_at) VALUES(%s,%s,%s,%s,%s,%s,now()+interval '24 hours')",(sha256(token.encode()).hexdigest(),kind,actor['center_id'],identity,username,actor['id']))
@@ -113,7 +119,8 @@ class AccountStore:
     def family_access(self,actor,identity,active):
         with self.connect() as conn:
             self.authorize(conn,actor)
-            conn.execute('UPDATE family_accounts SET is_active=%s WHERE center_id=%s AND family_id=%s',(active,actor['center_id'],identity))
+            updated=conn.execute('UPDATE family_accounts SET is_active=%s WHERE center_id=%s AND family_id=%s RETURNING id',(active,actor['center_id'],identity)).fetchone()
+            if not updated and active:raise ValueError('Issue a setup link so the family can create its password first.')
             if not active:
                 conn.execute('DELETE FROM family_sessions WHERE account_id IN (SELECT id FROM family_accounts WHERE center_id=%s AND family_id=%s)',(actor['center_id'],identity))
                 conn.execute("DELETE FROM account_setup_links WHERE kind='family' AND center_id=%s AND subject_id=%s",(actor['center_id'],identity))

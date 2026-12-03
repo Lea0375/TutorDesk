@@ -14,7 +14,8 @@ CREATE TABLE account_setup_links (
  kind text NOT NULL CHECK(kind IN ('staff','family')),
  center_id uuid NOT NULL REFERENCES centers(id) ON DELETE RESTRICT,
  subject_id uuid NOT NULL,login_name text NOT NULL,
- issued_by uuid NOT NULL REFERENCES staff(id) ON DELETE RESTRICT,
+ issued_by uuid NOT NULL,
+ FOREIGN KEY(center_id,issued_by) REFERENCES staff(center_id,id) ON DELETE RESTRICT,
  expires_at timestamptz NOT NULL
 );
 CREATE FUNCTION management_active_enrollment() RETURNS trigger LANGUAGE plpgsql AS $$
