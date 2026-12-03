@@ -12,5 +12,6 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
-CREATE TRIGGER management_active_enrollment BEFORE INSERT OR UPDATE ON enrollments
+-- Run after td10_enrollment_lock so concurrent inserts never upgrade shared class locks.
+CREATE TRIGGER zz_management_active_enrollment BEFORE INSERT OR UPDATE ON enrollments
 FOR EACH ROW EXECUTE FUNCTION management_active_enrollment();

@@ -77,6 +77,10 @@ class ManagementStore:
             if not row:raise LookupError
             schedule=(day,start,end,first,last)
             changed=schedule!=tuple(row[k] for k in ('weekday','start_time','end_time','start_date','end_date'))
+            classification=(fields['subject'] or None,fields['level'] or None,fields['bac_track'] or None)
+            if classification!=tuple(str(row[k]) if row[k] is not None else None for k in ('subject','level','bac_track')):
+                linked=conn.execute("""SELECT 1 FROM makeups m LEFT JOIN class_occurrences destination ON destination.center_id=m.center_id AND destination.id=m.makeup_occurrence_id LEFT JOIN attendance a ON a.center_id=m.center_id AND a.id=m.missed_attendance_id LEFT JOIN class_occurrences missed ON missed.center_id=a.center_id AND missed.id=a.occurrence_id WHERE m.center_id=%s AND m.status IN ('booked','completed') AND (destination.class_id=%s OR missed.class_id=%s) LIMIT 1""",(self.center_id,identity,identity)).fetchone()
+                if linked:raise ValueError('Existing makeups depend on this subject, level and track. Create a new class to change them.')
             if changed:
                 if conn.execute('SELECT 1 FROM enrollments WHERE center_id=%s AND class_id=%s LIMIT 1',(self.center_id,identity)).fetchone():raise ValueError('This class has enrollment history. Keep its schedule; create a new class for a different schedule.')
                 # RESTRICT constraints also protect attendance and makeup references.
