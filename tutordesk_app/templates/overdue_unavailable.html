@@ -1,5 +1,19 @@
 {% extends 'auth_base.html' %}{% block content %}{% include '_overdue_styles.html' %}
 <section class="card empty"><strong style="color:var(--bad)">{{ t('overdue.unavailable_title') }}</strong>
 <p class="muted">{{ t('overdue.unavailable_text') }}</p>
-<div class="od-actions" style="justify-content:center"><a class="btn primary" href="{{ request.path }}">{{ t('overdue.try_again') }}</a></div></section>
+<div class="od-actions" style="justify-content:center"><a class="btn primary" href="{{ request.path }}">{{ t('overdue.try_again') }}</a></div>{% if request.method=='GET' %}<p class="muted" id="billing-retry-status" role="status"></p>
+<script>
+(() => {
+  const key = 'td-billing-read:' + {{ (g.staff.center_id|string ~ ':' ~ request.path)|tojson }};
+  let state;
+  try { state=JSON.parse(sessionStorage.getItem(key)||'null'); } catch (_) {}
+  const now=Date.now();
+  if(!state || now-state.started>120000) state={started:now,count:0};
+  if(state.count>=3) return;
+  state.count++;
+  try { sessionStorage.setItem(key,JSON.stringify(state)); } catch (_) { return; }
+  document.getElementById('billing-retry-status').textContent={{ t('overdue.retrying')|tojson }};
+  window.setTimeout(() => window.location.replace(window.location.href),6000);
+})();
+</script>{% endif %}</section>
 {% endblock %}

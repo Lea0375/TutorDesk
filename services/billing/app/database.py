@@ -16,6 +16,7 @@ def schema():
 
 
 def connect(url, **kwargs):
+    kwargs.setdefault('connect_timeout', 5)
     if schema():
         kwargs['options'] = f'-c search_path={schema()},public'
     return psycopg.connect(url, **kwargs)

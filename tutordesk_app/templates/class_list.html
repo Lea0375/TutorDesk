@@ -1,5 +1,5 @@
 {% extends 'auth_base.html' %}{% block title %}{{ t('class.list_title') }} · {{ t('app.name') }}{% endblock %}
-{% block content %}{% include '_class_styles.html' %}<div class="cls">
+{% block content %}{% if g.staff.access_role=='owner_manager' %}<div class="head-actions"><a class="btn light" href="{{ url_for('center.manage_records',kind='classes') }}">Manage records / archives</a></div>{% endif %}{% include '_class_styles.html' %}<div class="cls">
 <h1>{{ t('class.list_title') }}</h1>
 <p class="muted">{{ t('class.list_intro') }}</p>
 {% if can_manage %}<p><a class="button" href="{{ url_for('center.new_class') }}">{{ t('class.create') }}</a></p>{% endif %}
