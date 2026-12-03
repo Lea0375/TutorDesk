@@ -68,7 +68,9 @@ def absent(_):
 @bp.errorhandler(psycopg.Error)
 def database_error(_):
     # No SQL/server/row details in errors, including foreign-key failures.
-    return jsonify(error='Request could not be completed.'),503
+    if request.path.startswith('/api/'):
+        return jsonify(error='Request could not be completed.'),503
+    return render_template('management_error.html',message='This section is temporarily unavailable. Please try again shortly. No changes have been confirmed.'),503
 
 
 def resource_allowed(resource):

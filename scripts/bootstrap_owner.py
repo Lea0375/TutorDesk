@@ -8,7 +8,7 @@ username does not exist yet. Does nothing when the settings are absent.
   TUTORDESK_OWNER_PASSWORD   12-256 characters, kept private in the host's settings
   TUTORDESK_OWNER_NAME       optional, default "Center Manager"
   TUTORDESK_OWNER_EMAIL      optional, default "<username>@example.invalid"
-  TUTORDESK_CENTER_NAME      optional, default "TutorDesk Demo Center"
+  TUTORDESK_CENTER_NAME      optional, default "TutorDesk Center"
 """
 import os
 import sys
@@ -21,6 +21,9 @@ from tutordesk_app.auth_store import StaffRepository  # noqa: E402
 
 
 def main():
+    if os.getenv('IDENTITY_URL'):
+        print('Owner bootstrap skipped: accounts are managed by Identity.')
+        return
     url = os.getenv('DATABASE_URL')
     username = (os.getenv('TUTORDESK_OWNER_USERNAME') or '').strip().lower()
     password = os.getenv('TUTORDESK_OWNER_PASSWORD') or ''
@@ -38,7 +41,7 @@ def main():
     _, center = repo.bootstrap_owner(os.getenv('TUTORDESK_OWNER_NAME') or 'Center Manager',
                                      os.getenv('TUTORDESK_OWNER_EMAIL') or f'{username}@example.invalid',
                                      username, generate_password_hash(password),
-                                     center_name=os.getenv('TUTORDESK_CENTER_NAME') or 'TutorDesk Demo Center')
+                                     center_name=os.getenv('TUTORDESK_CENTER_NAME') or 'TutorDesk Center')
     print('Owner bootstrap: manager account created.')
 
 

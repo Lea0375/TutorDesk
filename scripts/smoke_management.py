@@ -53,6 +53,18 @@ def main():
         code,body,_=manager.post('/manage/classes/'+klass+'/'+action,dict(confirm='yes'));assert code==200,(action,code)
     assert manager.request('/classes/'+klass+'/details')[0]==404
     print('PASS: unused class edited, archived, restored and permanently deleted')
+    family_values=dict(submission_id=uuid4(),parent_name='New Family '+suffix,phone='71123456',email='',preferred_language='en')
+    code,body,path=manager.post('/manage/families/new',family_values);assert code==200,(code,path)
+    new_family=path.split('/')[2]
+    code,body,repeated=manager.post('/manage/families/new',family_values);assert code==200 and repeated==path
+    student_values=dict(submission_id=uuid4(),first_name='New',last_name='Child',date_of_birth='2015-01-01')
+    code,body,_=manager.post('/manage/families/'+new_family+'/students/new',student_values);assert code==200 and 'New Child' in body
+    assert restricted.request('/manage/families/new')[0]==403
+    student=re.search(r'/manage/students/([a-f0-9-]+)/edit',body).group(1)
+    assert manager.post('/manage/students/'+student+'/delete',dict(confirm='yes'))[0]==200
+    assert manager.post('/manage/families/'+new_family+'/delete',dict(confirm='yes'))[0]==200
+    print('PASS: owner adds family and child before enrollment; duplicate save does not duplicate records; unused records can be removed')
+
     existing=identity(CENTERS[0],'class',0)
     assert manager.post('/manage/classes/'+str(existing)+'/delete',dict(confirm='yes'))[0]==422
     code,body,_=manager.request('/enrollment');assert code==200

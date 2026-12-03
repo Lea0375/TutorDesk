@@ -1,6 +1,6 @@
 {% extends 'auth_base.html' %}{% block title %}{{ family.parent_name }} · {{ t('family.title') }}{% endblock %}
 {% block content %}{% include '_family_styles.html' %}<div class="fam"><p><a href="{{ url_for('center.families') }}">{{ t('family.back') }}</a></p>
-{% if g.staff.access_role=='owner_manager' %}<div class="head-actions"><a class="btn light" href="{{ url_for('center.lifecycle',kind='families',identity=family.id,action='archive') }}">Archive family</a><a class="btn light" href="{{ url_for('center.lifecycle',kind='families',identity=family.id,action='delete') }}">Delete unused family</a></div>{% endif %}<h1>{{ family.parent_name }}</h1><p class="muted">{{ t('family.title') }} · {{ g.staff.center_name }}</p>
+{% if g.staff.access_role=='owner_manager' %}<div class="head-actions"><a class="btn" href="{{ url_for('center.create_student',identity=family.id) }}">Add child</a><a class="btn light" href="{{ url_for('center.lifecycle',kind='families',identity=family.id,action='archive') }}">Archive family</a><a class="btn light" href="{{ url_for('center.lifecycle',kind='families',identity=family.id,action='delete') }}">Delete unused family</a></div>{% endif %}<h1>{{ family.parent_name }}</h1><p class="muted">{{ t('family.title') }} · {{ g.staff.center_name }}</p>
 {% if saved %}<p class="notice" role="status">{{ t('family.saved') }}</p>{% endif %}
 {% if problems %}<section class="warning" role="status"><strong>{{ t('family.incomplete_heading') }}</strong>
 <ul>{% for key in problems %}<li>{{ t(key) }}</li>{% endfor %}</ul></section>{% endif %}

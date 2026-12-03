@@ -86,7 +86,7 @@ def not_found(_):
 
 @bp.errorhandler(psycopg.Error)
 def unavailable(_):
-    return render_template('center_not_found.html'), 503
+    return render_template('management_error.html',message='Your family information is temporarily unavailable. Please try again shortly.'), 503
 
 
 def page(template, **values):

@@ -145,3 +145,35 @@ def test_new_center_creation_is_owned_and_idempotent(context):
     assert data.context(actor,target)['center_name']==name
     restricted=dict(actor,id=identity(CENTERS[0],'staff',1),access_role='attendance_staff')
     with pytest.raises(PermissionError):data.create_center(restricted,'Forged center')
+
+
+def test_owner_can_prepare_family_and_child_before_enrollment_without_duplicate_saves(context):
+    url,_,_,actor=context;data=ManagementStore(url,actor['center_id'])
+    family,child=uuid4(),uuid4()
+    values=dict(parent_name='New Parent',phone='71123456',email='',preferred_language='fr')
+    assert data.create_family(family,values)==family
+    assert data.create_family(family,values)==family
+    with pytest.raises(ValueError,match='already used'):data.create_family(family,dict(values,parent_name='Changed'))
+    child_values=dict(first_name='New',last_name='Child',date_of_birth='2016-01-01')
+    assert data.create_student(family,child,child_values)==child
+    assert data.create_student(family,child,child_values)==child
+    with pytest.raises(ValueError):data.create_student(family,uuid4(),dict(child_values,date_of_birth='2999-01-01'))
+    other=ManagementStore(url,CENTERS[1])
+    with pytest.raises(ValueError,match='active family'):other.create_student(family,uuid4(),child_values)
+    data.lifecycle('families',family,'archive')
+    with pytest.raises(ValueError,match='active family'):data.create_student(family,uuid4(),child_values)
+    data.lifecycle('families',family,'restore')
+    data.lifecycle('students',child,'delete');data.lifecycle('families',family,'delete')
+
+
+def test_new_record_pages_require_owner_and_csrf_before_using_database():
+    staff=MemoryStaff();app=create_app(dict(TESTING=True,AUTH_REPOSITORY=staff))
+    for role in ('attendance','billing'):
+        client=app.test_client();signin(client,role)
+        assert client.get('/manage/families/new').status_code==403
+        assert client.get('/manage/families/'+str(uuid4())+'/students/new').status_code==403
+    client=app.test_client();signin(client,'owner')
+    assert client.get('/manage/families/new').status_code==200
+    assert client.post('/manage/families/new',data={'parent_name':'Forged'}).status_code==403
+    assert client.get('/account/access').status_code==200
+    assert b'Manage staff' in client.get('/account/access').data

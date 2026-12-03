@@ -3,7 +3,7 @@
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <section class="card scroll"><h2>{{ t('ui.staff_roles') }}</h2><table><thead><tr><th>{{ t('ui.staff_member') }}</th><th>{{ t('access.email') }}</th><th>{{ t('ui.role') }}</th></tr></thead><tbody>
 {% for person in people %}<tr><td><strong>{{ person.full_name }}</strong><br><small class="muted">{{ person.email }}{% if not person.is_active %} · {{ t('ui.inactive') }}{% endif %}</small></td>
-<td>{{ person.email }}<br><a href="{{ url_for('accounts.edit_staff',identity=person.id) }}">Edit / deactivate</a> · <a href="{{ url_for('accounts.invite',kind='staff',identity=person.id) }}">Setup / reset password</a></td><td><form method="post">
+<td>{{ person.email }}<br><small>Sign-in: {{ person.login_name or 'Not configured' }}</small><br><a href="{{ url_for('accounts.edit_staff',identity=person.id) }}">Edit / deactivate</a> · <a href="{{ url_for('accounts.invite',kind='staff',identity=person.id) }}">Setup / reset password</a></td><td><form method="post">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign"><input type="hidden" name="staff_id" value="{{ person.id }}"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
 <select name="access_role" aria-label="{{ t('ui.role') }} — {{ person.full_name }}" required>{% if not person.access_role %}<option value="">{{ t('ui.choose_role') }}</option>{% endif %}
 {% for code,label in role_labels.items() %}<option value="{{ code }}" {% if person.access_role == code %}selected{% endif %}>{{ t('role.' ~ code) }}</option>{% endfor %}</select><button>{{ t('ui.save_role') }}</button></form></td></tr>{% endfor %}</tbody></table></section>
