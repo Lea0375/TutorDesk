@@ -102,7 +102,7 @@ class ManagementStore:
 
     def makeups(self,student):
         with self.connect() as conn:
-            return conn.execute("SELECT id,status FROM makeups WHERE center_id=%s AND student_id=%s AND status IN ('pending','booked') ORDER BY id",(self.center_id,student)).fetchall()
+            return conn.execute("SELECT m.id,m.status,c.name AS class_name,o.starts_at,ct.timezone FROM makeups m JOIN centers ct ON ct.id=m.center_id LEFT JOIN class_occurrences o ON o.center_id=m.center_id AND o.id=m.makeup_occurrence_id LEFT JOIN classes c ON c.center_id=o.center_id AND c.id=o.class_id WHERE m.center_id=%s AND m.student_id=%s AND m.status IN ('pending','booked') ORDER BY o.starts_at,m.id",(self.center_id,student)).fetchall()
     def cancel_makeup(self,identity):
         with self.connect() as conn:
             if not conn.execute("UPDATE makeups SET status='cancelled' WHERE center_id=%s AND id=%s AND status IN ('pending','booked') RETURNING id",(self.center_id,identity)).fetchone():raise LookupError

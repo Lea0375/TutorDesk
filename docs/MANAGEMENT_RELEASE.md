@@ -52,6 +52,23 @@ restart. Existing accounts, passwords, classes and balances are never reset.
 
 For the Codespace, rebuild all five application images, load them into Minikube
 and roll out the updated Deployments. Preserve all PostgreSQL volumes. The new
-seed fixture grants Maya access to both reference-demo centers; for an existing
-seeded deployment, apply that explicit grant using an operator migration/command
-rather than resetting databases.
+Identity migration grants the two known reference-demo owner identities access
+without reseeding or resetting any business records.
+
+
+## Identity / Academic configuration for the hosting teammate
+
+| Setting | Academic | Identity |
+| --- | --- | --- |
+| Source directory | `services/academic` | `services/identity` |
+| Runtime | Existing service Dockerfile | Existing service Dockerfile |
+| `DATABASE_URL` | Existing Render database, private value | Same database, private value |
+| Schema variable | `ACADEMIC_DB_SCHEMA=academic` | `IDENTITY_DB_SCHEMA=identity` |
+| `TUTORDESK_JWT_SECRET` | Same private service secret as the website | Same private service secret as the website |
+| `ACADEMIC_URL` | Not needed | Newly deployed Academic URL |
+| Readiness path | `/health/ready` | `/health/ready` |
+
+This creates empty schemas; it does not copy current website accounts/classes.
+Do not set the website's `IDENTITY_URL` or `ACADEMIC_URL` yet. The current Render
+site must keep using its existing accounts/tables until a separately verified
+existing-data import is ready. Do not use demo seed scripts on the live database.

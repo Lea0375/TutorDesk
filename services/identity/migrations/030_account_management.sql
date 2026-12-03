@@ -48,3 +48,13 @@ CREATE TABLE demo_setup_receipts (
  center_id uuid PRIMARY KEY REFERENCES centers(id) ON DELETE RESTRICT,
  created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Adopt only the two known reference-demo owner identities on an existing demo.
+-- This never grants another staff member access and never reseeds business rows.
+INSERT INTO owner_center_access(center_id,owner_staff_id,target_staff_id)
+SELECT s.center_id,s.id,t.id FROM staff s CROSS JOIN staff t
+WHERE s.id='56cb012e-cbca-53fb-8361-d217e99e526a'::uuid
+ AND s.center_id='90e5ecdd-20f6-5844-b045-f9e93943bb5e'::uuid
+ AND t.id='7e549586-d958-5189-bffa-0ebe65ae7720'::uuid
+ AND s.is_active AND t.is_active AND s.access_role='owner_manager' AND t.access_role='owner_manager'
+ON CONFLICT DO NOTHING;

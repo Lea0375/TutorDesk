@@ -19,8 +19,8 @@ class Browser:
         try:
             with self.opener.open(req,timeout=30) as r:return r.status,r.read().decode(),urlparse(r.url).path
         except HTTPError as r:return r.code,r.read().decode(),urlparse(r.url).path
-    def post(self,path,values):
-        code,body,_=self.request(path)
+    def post(self,path,values,source=None):
+        code,body,_=self.request(source or path)
         assert code==200,(path,code)
         token=re.search(r'name="csrf" value="([^"]+)"',body).group(1)
         return self.request(path,dict(values,csrf=token))
@@ -77,7 +77,7 @@ def main():
     changed='Changed-parent-'+suffix+'!'
     code,body,path=parent.post('/account/password',dict(current_password=new_password,password=changed,confirm=changed));assert code==200 and path=='/family/login'
     parent.login(username,changed,True)
-    assert manager.post('/manage/enrollments/'+enrollment+'/status',dict(status='withdrawn'))[0]==200
+    assert manager.post('/manage/enrollments/'+enrollment+'/status',dict(status='withdrawn'),source='/workspace')[0]==200
     assert manager.post('/manage/families/'+family+'/archive',dict(confirm='yes'))[0]==200
     assert parent.request('/family/')[2]=='/family/login'
     assert manager.post('/manage/families/'+family+'/restore',dict(confirm='yes'))[0]==200
