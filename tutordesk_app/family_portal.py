@@ -129,3 +129,49 @@ def enrollment(enrollment_id):
 def init_family_portal(app):
     if bp.name not in app.blueprints:
         app.register_blueprint(bp)
+
+
+@bp.get('/billing')
+def billing():
+    """Website BFF read: account/family/center are resolved only from the session.
+
+    Billing's existing staff API trusts the website's service signature. This
+    private adapter uses that server credential only for this fixed family read;
+    it never grants the parent a staff role or returns the credential to them.
+    No browser-supplied family, center, endpoint or financial write is accepted.
+    """
+    from decimal import Decimal
+    from .billing_client import billing_get, family_path, BillingUnavailable, BillingNotFound
+    from flask import request
+    if any(key in request.args for key in ('family_id','center_id','identity')):
+        abort(400)
+    try:
+        page_number=max(1,int(request.args.get('page','1')))
+    except ValueError:
+        abort(400)
+    actor=dict(id=g.family.get('id') or g.family['family_id'],center_id=g.family['center_id'],access_role='billing_staff')
+    try:
+        data=billing_get(actor,family_path(g.family['family_id'],'statement'),{'from':'0001-01-01','to':'9999-12-31'})
+        if str(data.get('family_id'))!=str(g.family['family_id']):
+            raise ValueError('Unexpected family response')
+        rows=data['installments'];payments=data['allocations'];totals={}
+        for row in rows:
+            currency=row['currency']
+            if currency not in ('USD','LBP'):raise ValueError('Unknown currency')
+            for field in ('amount','allocated','remaining'):
+                row[field]=Decimal(str(row[field]))
+                if not row[field].is_finite() or row[field]<0:raise ValueError('Invalid amount')
+            total=totals.setdefault(currency,dict(remaining=Decimal(0),overdue=Decimal(0),paid=Decimal(0)))
+            total['remaining']+=row['remaining'];total['paid']+=row['allocated']
+            if row['is_overdue']:total['overdue']+=row['remaining']
+        for payment in payments:
+            payment['amount']=Decimal(str(payment['amount']))
+            if payment['currency'] not in ('USD','LBP') or not payment['amount'].is_finite() or payment['amount']<0:raise ValueError('Invalid payment')
+        pages=max(1,(len(rows)+19)//20);page_number=min(page_number,pages)
+        payment_page=max(1,int(request.args.get('payments_page','1')))
+        payment_pages=max(1,(len(payments)+19)//20);payment_page=min(payment_page,payment_pages)
+    except (BillingUnavailable,BillingNotFound,ValueError,KeyError,TypeError):
+        return page('parent_billing.html',unavailable=True),503
+    return page('parent_billing.html',unavailable=False,totals=totals,as_of=data['as_of'],
+        installments=rows[(page_number-1)*20:page_number*20],payments=payments[(payment_page-1)*20:payment_page*20],
+        page_number=page_number,pages=pages,payment_page=payment_page,payment_pages=payment_pages)
