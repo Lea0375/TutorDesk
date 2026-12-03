@@ -10,6 +10,68 @@ TABLES = {'classes':'name','families':'parent_name','students':'first_name'}
 class ManagementStore:
     def __init__(self,url,center_id):self.url,self.center_id=url,UUID(str(center_id))
     def connect(self):return psycopg.connect(self.url,row_factory=dict_row,connect_timeout=5)
+    @staticmethod
+    def student_fields(values):
+        first,last=str(values.get('first_name','')).strip(),str(values.get('last_name','')).strip()
+        if not first or not last or max(len(first),len(last))>200:raise ValueError('First and last name are required (maximum 200 characters).')
+        born=str(values.get('date_of_birth','')).strip()
+        try:born=date.fromisoformat(born) if born else None
+        except ValueError:raise ValueError('Enter a valid date of birth.') from None
+        if born and born>date.today():raise ValueError('Date of birth cannot be in the future.')
+        return first,last,born
+
+    def create_family(self,identity,values):
+        from .family_profile import parse_profile_form
+        values=parse_profile_form(values)
+        identity=UUID(str(identity))
+        with self.connect() as conn:
+            conn.execute('''INSERT INTO families(id,center_id,parent_name,phone,email,preferred_language)
+                VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT(id) DO NOTHING''',
+                (identity,self.center_id,values['parent_name'],values['phone'],values['email'],values['preferred_language']))
+            row=conn.execute('SELECT * FROM families WHERE center_id=%s AND id=%s',(self.center_id,identity)).fetchone()
+            if not row or row['archived_at'] or any(row[k]!=v for k,v in values.items()):
+                raise ValueError('This submission was already used. Open Add family again for a new record.')
+        return identity
+
+    def create_student(self,family,identity,values):
+        first,last,born=self.student_fields(values)
+        family,identity=UUID(str(family)),UUID(str(identity))
+        with self.connect() as conn:
+            if not conn.execute('SELECT id FROM families WHERE center_id=%s AND id=%s AND archived_at IS NULL FOR SHARE',(self.center_id,family)).fetchone():
+                raise ValueError('Choose an active family in this center before adding a child.')
+            conn.execute('''INSERT INTO students(id,center_id,family_id,first_name,last_name,date_of_birth)
+                VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT(id) DO NOTHING''',(identity,self.center_id,family,first,last,born))
+            row=conn.execute('SELECT * FROM students WHERE center_id=%s AND id=%s',(self.center_id,identity)).fetchone()
+            if not row or row['archived_at'] or (row['family_id'],row['first_name'],row['last_name'],row['date_of_birth'])!=(family,first,last,born):
+                raise ValueError('This submission was already used. Open Add child again for a new record.')
+        return identity
+
+    def enroll_existing(self,student,values):
+        from .enrollment_inputs import parse_form
+        student=UUID(str(student))
+        submission=UUID(str(values.get('submission_id','')))
+        with self.connect() as conn:
+            conn.execute("SELECT td17_lock_submission(%s,'enrollment',%s)",(self.center_id,submission))
+            saved=conn.execute('SELECT id,student_id FROM enrollments WHERE center_id=%s AND submission_id=%s',(self.center_id,submission)).fetchone()
+            if saved:
+                if saved['student_id']!=student:raise ValueError('This submission belongs to another student. Reopen the form.')
+                return saved['id']
+            child=conn.execute('''SELECT s.first_name,s.last_name,f.parent_name,f.phone,f.email
+                FROM students s JOIN families f ON f.center_id=s.center_id AND f.id=s.family_id
+                WHERE s.center_id=%s AND s.id=%s AND s.archived_at IS NULL AND f.archived_at IS NULL''',(self.center_id,student)).fetchone()
+            if not child:raise ValueError('Restore the student and family before enrolling.')
+            fields=parse_form(dict(values,**child))
+            lesson=conn.execute('''SELECT o.class_id,(o.starts_at AT TIME ZONE ct.timezone)::date AS day
+                FROM class_occurrences o JOIN classes c ON c.center_id=o.center_id AND c.id=o.class_id
+                JOIN centers ct ON ct.id=o.center_id WHERE o.center_id=%s AND o.id=%s
+                AND o.status='scheduled' AND o.starts_at>=now() AND c.archived_at IS NULL FOR UPDATE OF c''',
+                (self.center_id,fields['occurrence_id'])).fetchone()
+            if not lesson:raise ValueError('Choose an upcoming scheduled lesson in this center.')
+            # The same TD-10 triggers serialize and validate the last available place.
+            return conn.execute('''INSERT INTO enrollments(center_id,submission_id,class_id,student_id,
+                tuition_currency,tuition_amount,enrolled_on) VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING id''',
+                (self.center_id,submission,lesson['class_id'],student,fields['currency'],fields['tuition_amount'],lesson['day'])).fetchone()['id']
+
     def records(self,kind,archived=False,query='',page=1):
         if kind not in TABLES or not isinstance(page,int) or page<1 or len(query)>200:raise ValueError('Invalid record search.')
         with self.connect() as conn:

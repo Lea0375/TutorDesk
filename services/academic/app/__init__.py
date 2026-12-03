@@ -28,7 +28,7 @@ TEACH = ('owner', 'manager', 'attendance')
 MONEY = ('owner', 'manager', 'billing')
 # No client-selected Python method, database connection, or SQL is ever dispatched.
 OPERATIONS = {
- 'management': (ManagementStore, {m: ('owner','manager') for m in ('records','record','lifecycle','save_student','save_class','enrollments','set_enrollment','makeups','cancel_makeup','ensure_center')}),
+ 'management': (ManagementStore, {m: ('owner','manager') for m in ('enroll_existing','create_family','create_student','records','record','lifecycle','save_student','save_class','enrollments','set_enrollment','makeups','cancel_makeup','ensure_center')}),
  'center': (CenterRepository, {
      'availability': READ, 'list_records': READ, 'get_record': READ, 'search_records': READ,
      'update_record': ('owner','manager'), 'enroll': TEACH, 'enrollment_receipt': TEACH}),

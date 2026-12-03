@@ -145,3 +145,75 @@ def test_new_center_creation_is_owned_and_idempotent(context):
     assert data.context(actor,target)['center_name']==name
     restricted=dict(actor,id=identity(CENTERS[0],'staff',1),access_role='attendance_staff')
     with pytest.raises(PermissionError):data.create_center(restricted,'Forged center')
+
+
+def test_owner_can_prepare_family_and_child_before_enrollment_without_duplicate_saves(context):
+    url,_,_,actor=context;data=ManagementStore(url,actor['center_id'])
+    family,child=uuid4(),uuid4()
+    values=dict(parent_name='New Parent',phone='71123456',email='',preferred_language='fr')
+    assert data.create_family(family,values)==family
+    assert data.create_family(family,values)==family
+    with pytest.raises(ValueError,match='already used'):data.create_family(family,dict(values,parent_name='Changed'))
+    child_values=dict(first_name='New',last_name='Child',date_of_birth='2016-01-01')
+    assert data.create_student(family,child,child_values)==child
+    assert data.create_student(family,child,child_values)==child
+    with pytest.raises(ValueError):data.create_student(family,uuid4(),dict(child_values,date_of_birth='2999-01-01'))
+    other=ManagementStore(url,CENTERS[1])
+    with pytest.raises(ValueError,match='active family'):other.create_student(family,uuid4(),child_values)
+    data.lifecycle('families',family,'archive')
+    with pytest.raises(ValueError,match='active family'):data.create_student(family,uuid4(),child_values)
+    data.lifecycle('families',family,'restore')
+    data.lifecycle('students',child,'delete');data.lifecycle('families',family,'delete')
+
+
+def test_new_record_pages_require_owner_and_csrf_before_using_database():
+    staff=MemoryStaff();app=create_app(dict(TESTING=True,AUTH_REPOSITORY=staff))
+    for role in ('attendance','billing'):
+        client=app.test_client();signin(client,role)
+        assert client.get('/manage/families/new').status_code==403
+        assert client.get('/manage/families/'+str(uuid4())+'/students/new').status_code==403
+    client=app.test_client();signin(client,'owner')
+    assert client.get('/manage/families/new').status_code==200
+    assert client.post('/manage/families/new',data={'parent_name':'Forged'}).status_code==403
+    assert client.get('/account/access').status_code==200
+    assert b'Manage staff' in client.get('/account/access').data
+
+
+def test_existing_child_enrollment_preserves_family_student_and_submission(context):
+    from datetime import datetime,timedelta,timezone
+    url,_,_,actor=context;data=ManagementStore(url,actor['center_id'])
+    family,child,klass,lesson,submission=[uuid4() for _ in range(5)]
+    data.create_family(family,dict(parent_name='Existing Parent',phone='71123456',preferred_language='en'))
+    data.create_student(family,child,dict(first_name='Existing',last_name='Child'))
+    with psycopg.connect(url) as conn:
+        conn.execute("INSERT INTO classes(id,center_id,name,max_enrollment,weekday,start_time,end_time,start_date) VALUES(%s,%s,'Existing child class',1,1,'10:00','11:00','2026-01-01')",(klass,actor['center_id']))
+        starts=datetime.now(timezone.utc)+timedelta(days=2)
+        conn.execute('INSERT INTO class_occurrences(id,center_id,class_id,starts_at,ends_at) VALUES(%s,%s,%s,%s,%s)',(lesson,actor['center_id'],klass,starts,starts+timedelta(hours=1)))
+        before=conn.execute('SELECT (SELECT count(*) FROM families),(SELECT count(*) FROM students)').fetchone()
+    values=dict(submission_id=str(submission),occurrence_id=str(lesson),tuition_amount='100',currency='USD',language='en')
+    enrollment=data.enroll_existing(child,values)
+    assert data.enroll_existing(child,values)==enrollment
+    with psycopg.connect(url) as conn:
+        assert conn.execute('SELECT (SELECT count(*) FROM families),(SELECT count(*) FROM students)').fetchone()==before
+        assert conn.execute('SELECT student_id FROM enrollments WHERE id=%s',(enrollment,)).fetchone()[0]==child
+    with pytest.raises(ValueError):ManagementStore(url,CENTERS[1]).enroll_existing(child,dict(values,submission_id=str(uuid4())))
+
+
+def test_existing_enrollment_async_response_uses_saved_recovery_contract():
+    staff=MemoryStaff();student,family,enrollment=uuid4(),uuid4(),uuid4()
+    class Records:
+        def record(self,kind,key):
+            if kind=='students':return dict(id=student,family_id=family,first_name='Lina',last_name='Saad')
+            return dict(id=family,parent_name='Nadine',preferred_language='en')
+        def enroll_existing(self,key,values):
+            assert key==student
+            if values.get('tuition_amount')=='bad':raise ValueError('Check tuition')
+            return enrollment
+    class Center:
+        def availability(self):return []
+    app=create_app(dict(TESTING=True,AUTH_REPOSITORY=staff,MANAGEMENT_STORE_FACTORY=lambda *_:Records(),CENTER_REPOSITORY_FACTORY=lambda *_:Center()))
+    client=app.test_client();signin(client,'owner');path='/manage/students/'+str(student)+'/enroll'
+    response=client.post(path,data=dict(csrf=csrf(client,path),tuition_amount='100'),headers={'X-TD17-Async':'1'})
+    assert response.status_code==200 and response.json==dict(state='saved',url='/enrollments/'+str(enrollment))
+    response=client.post(path,data=dict(csrf=csrf(client,path),tuition_amount='bad'),headers={'X-TD17-Async':'1'})
+    assert response.status_code==422 and response.json['state']=='rejected'

@@ -1,5 +1,5 @@
 """Management screens share the center blueprint's permission and CSRF guards."""
-from flask import abort,current_app,flash,g,redirect,render_template,request,url_for
+from flask import abort,current_app,flash,g,jsonify,redirect,render_template,request,url_for
 import psycopg
 from .center_routes import bp,require_roles
 from .management_store import ManagementStore
@@ -88,3 +88,67 @@ def cancel_makeup(identity):
     store().cancel_makeup(identity)
     flash('Makeup booking cancelled. Its history was retained and its place released.')
     return redirect(url_for('center.manage_records',kind='students'))
+
+@bp.route('/manage/families/new',methods=['GET','POST'])
+def create_family():
+    require_roles('owner_manager')
+    from uuid import uuid4,UUID
+    from .i18n import translate
+    values=request.form.to_dict() if request.method=='POST' else {}
+    identity=values.get('submission_id') or str(uuid4())
+    error=None
+    if request.method=='POST':
+        try:
+            identity=UUID(values.get('submission_id',''))
+            store().create_family(identity,values)
+            flash('Family added. You can now add children and set up parent access.')
+            return redirect(url_for('center.family_profile',identity=identity))
+        except ValueError as exc:error=translate(str(exc)) if str(exc).startswith('error.') else str(exc)
+        except psycopg.IntegrityError:error='The family could not be added. Check the details and try again.'
+    return render_template('record_create.html',kind='family',values=values,submission_id=identity,error=error),422 if error else 200
+
+@bp.route('/manage/families/<uuid:identity>/students/new',methods=['GET','POST'])
+def create_student(identity):
+    require_roles('owner_manager')
+    from uuid import uuid4,UUID
+    family=store().record('families',identity)
+    if not family:abort(404)
+    values=request.form.to_dict() if request.method=='POST' else {}
+    submission=values.get('submission_id') or str(uuid4())
+    error=None
+    if request.method=='POST':
+        try:
+            submission=UUID(values.get('submission_id',''))
+            store().create_student(identity,submission,values)
+            flash('Child added. Use Enrollment when they are ready to join a class.')
+            return redirect(url_for('center.family_profile',identity=identity))
+        except ValueError as exc:error=str(exc)
+        except psycopg.IntegrityError:error='The child could not be added. Check the family and try again.'
+    return render_template('record_create.html',kind='student',family=family,values=values,submission_id=submission,error=error),422 if error else 200
+
+@bp.route('/manage/students/<uuid:identity>/enroll',methods=['GET','POST'])
+def enroll_existing(identity):
+    require_roles('owner_manager')
+    from uuid import uuid4
+    from .enrollment_inputs import FormError
+    item=store().record('students',identity)
+    if not item:abort(404)
+    family=store().record('families',item['family_id'])
+    if not family:abort(404)
+    values=request.form.to_dict() if request.method=='POST' else {'language':family.get('preferred_language') or ''}
+    submission=values.get('submission_id') or str(uuid4())
+    error=None
+    if request.method=='POST':
+        try:
+            enrollment=store().enroll_existing(identity,values)
+            if request.headers.get('X-TD17-Async')=='1':
+                return jsonify(state='saved',url=url_for('center.enrollment_receipt',identity=enrollment))
+            return redirect(url_for('center.enrollment_receipt',identity=enrollment))
+        except (ValueError,FormError) as exc:error=str(exc)
+        except psycopg.IntegrityError:error='Enrollment was not confirmed. Check available places, existing enrollment and archived records.'
+    if error and request.headers.get('X-TD17-Async')=='1':
+        return jsonify(state='rejected',error=error),422
+    from datetime import datetime,timezone
+    upcoming=[lesson for lesson in g.center_data.availability() if lesson['starts_at']>=datetime.now(timezone.utc)]
+    return render_template('existing_enrollment.html',item=item,family=family,values=values,submission_id=submission,
+        sessions=upcoming,error=error),422 if error else 200

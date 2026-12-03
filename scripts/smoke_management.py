@@ -1,5 +1,6 @@
 """Exercise owner lifecycle and private account setup on a disposable localhost stack."""
 import argparse
+from datetime import datetime,timezone
 from http.cookiejar import CookieJar
 from html import unescape
 import json,os,re
@@ -53,16 +54,34 @@ def main():
         code,body,_=manager.post('/manage/classes/'+klass+'/'+action,dict(confirm='yes'));assert code==200,(action,code)
     assert manager.request('/classes/'+klass+'/details')[0]==404
     print('PASS: unused class edited, archived, restored and permanently deleted')
+    family_values=dict(submission_id=uuid4(),parent_name='New Family '+suffix,phone='71123456',email='',preferred_language='en')
+    code,body,path=manager.post('/manage/families/new',family_values);assert code==200,(code,path)
+    new_family=path.split('/')[2]
+    code,body,repeated=manager.post('/manage/families/new',family_values);assert code==200 and repeated==path
+    student_values=dict(submission_id=uuid4(),first_name='New',last_name='Child',date_of_birth='2015-01-01')
+    code,body,_=manager.post('/manage/families/'+new_family+'/students/new',student_values);assert code==200 and 'New Child' in body
+    assert restricted.request('/manage/families/new')[0]==403
+    student=re.search(r'/manage/students/([a-f0-9-]+)/edit',body).group(1)
+    assert manager.post('/manage/students/'+student+'/delete',dict(confirm='yes'))[0]==200
+    assert manager.post('/manage/families/'+new_family+'/delete',dict(confirm='yes'))[0]==200
+    print('PASS: owner adds family and child before enrollment; duplicate save does not duplicate records; unused records can be removed')
+
     existing=identity(CENTERS[0],'class',0)
     assert manager.post('/manage/classes/'+str(existing)+'/delete',dict(confirm='yes'))[0]==422
     code,body,_=manager.request('/enrollment');assert code==200
     # Pick an enabled, scheduled session from the real enrollment form.
     options=re.findall(r'<option([^>]*)>(.*?)</option>',body,re.S)
-    option=next(attrs for attrs,label in options if 'data-class=' in attrs and 'disabled' not in attrs)
+    option=next(attrs for attrs,label in options if 'data-class=' in attrs and 'disabled' not in attrs and datetime.fromisoformat(re.search(r'data-start="([^"]+)"',attrs).group(1))>datetime.now(timezone.utc))
     occurrence=re.search(r'value="([^"]+)"',option).group(1)
     values=dict(submission_id=uuid4(),occurrence_id=occurrence,first_name='Smoke'+suffix,last_name='Student',parent_name='Smoke Parent '+suffix,email='smoke.'+suffix+'@demo.test',phone='',language='en',tuition_amount='100',currency='USD')
-    code,body,path=manager.post('/enrollment',values);assert code==200,(code,path)
+    code,body,path=manager.post('/manage/families/new',dict(submission_id=uuid4(),parent_name=values['parent_name'],email=values['email'],phone='',preferred_language='en'));assert code==200
+    existing_family=path.split('/')[2]
+    code,body,_=manager.post('/manage/families/'+existing_family+'/students/new',dict(submission_id=uuid4(),first_name=values['first_name'],last_name=values['last_name']));assert code==200
+    existing_child=re.search(r'/manage/students/([a-f0-9-]+)/edit',body).group(1)
+    code,body,path=manager.post('/manage/students/'+existing_child+'/enroll',values);assert code==200,(code,path)
     enrollment=path.split('/')[-1]
+    code,body,repeated=manager.post('/manage/students/'+existing_child+'/enroll',values);assert code==200 and repeated==path
+    print('PASS: existing child enrolls without creating another family; repeated save returns the same enrollment')
     code,body,_=manager.request('/api/search?'+urlencode(dict(resource='families',q='Smoke Parent '+suffix)));assert code==200
     family=json.loads(body)['items'][0]['id'];username='smoke.parent.'+suffix+'@demo.test';new_password='Private-parent-'+suffix+'!'
     code,body,_=manager.post('/accounts/family/'+family+'/setup',dict(username=username));assert code==200,('Family setup failed',code)

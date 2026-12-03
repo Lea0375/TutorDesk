@@ -179,9 +179,4 @@ def edit_staff(identity):
 @bp.get('/account/access')
 @owner_required
 def account_access():
-    from uuid import uuid5,NAMESPACE_URL
-    from .management_routes import store
-    family_id=uuid5(NAMESPACE_URL,'tutordesk-live-demo-family/'+str(g.staff['center_id']))
-    family=store().record('families',family_id)
-    people=[p for p in repo().list_staff(g.staff['center_id']) if p.get('login_name') in ('attendance.staff','billing.staff','demo.attendance','demo.billing')]
-    return render_template('account_access.html',people=people,family=family,family_login=accounts().login_name('family',g.staff,family_id) if family else '')
+    return render_template('account_access.html')
