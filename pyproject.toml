@@ -13,7 +13,7 @@ dependencies = ["Flask>=3.1,<3.2", "psycopg[binary]>=3.2,<3.3", "python-dotenv>=
 include = ["tutordesk_app*"]
 
 [tool.setuptools.package-data]
-tutordesk_app = ["templates/*.html"]
+tutordesk_app = ["templates/*.html", "static/*.css", "static/*.js", "static/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

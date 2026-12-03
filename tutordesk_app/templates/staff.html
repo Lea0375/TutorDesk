@@ -1,20 +1,18 @@
-{% extends 'auth_base.html' %}{% block content %}<h1>Staff</h1><p>{{ g.staff.center_name }}</p>
+{% extends 'auth_base.html' %}{% block title %}{{ t('nav.staff') }} · TutorDesk{% endblock %}{% block content %}
+<div class="page-head"><div><p class="page-kicker">{{ t('ui.setup') }}</p><h1>{{ t('nav.staff') }}</h1><p class="muted">{{ t('ui.staff_intro') }}</p></div><a class="btn" href="#add-staff">{{ t('ui.add_staff') }}</a></div>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<section class="card scroll"><h2>Assigned roles</h2><table><thead><tr><th>Staff member</th><th>Sign-in username</th><th>Role</th></tr></thead><tbody>
-{% for person in people %}<tr><td>{{ person.full_name }}<br><small>{{ person.email }}{% if not person.is_active %} · Inactive{% endif %}</small></td>
-<td>{{ person.login_name or 'Not provisioned' }}</td><td><form method="post">
-<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign">
-<input type="hidden" name="staff_id" value="{{ person.id }}"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
-<select name="access_role" aria-label="Role for {{ person.full_name }}" required>
-{% if not person.access_role %}<option value="">Choose role</option>{% endif %}
-{% for code,label in role_labels.items() %}<option value="{{ code }}" {% if person.access_role == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
-</select><button>Save role</button></form></td></tr>{% endfor %}</tbody></table></section>
-<section class="card"><h2>Add staff account</h2><form method="post">
-<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
-<label for="center_id">Assigned center</label><select id="center_id" name="center_id"><option value="{{ g.staff.center_id }}">{{ g.staff.center_name }}</option></select>
-<label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="200" required>
-<label for="email">Email</label><input id="email" name="email" type="email" maxlength="254" required>
-<label for="username">Unique sign-in username</label><input id="username" name="username" autocomplete="off" minlength="3" maxlength="128" required>
-<label for="password">Initial password (12–256 characters)</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
-<label for="access_role">Role</label><select id="access_role" name="access_role" required><option value="" selected>Choose role</option>{% for code,label in role_labels.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
-<button>Create staff account</button></form></section>{% endblock %}
+<section class="card scroll"><h2>{{ t('ui.staff_roles') }}</h2><table><thead><tr><th>{{ t('ui.staff_member') }}</th><th>{{ t('access.email') }}</th><th>{{ t('ui.role') }}</th></tr></thead><tbody>
+{% for person in people %}<tr><td><strong>{{ person.full_name }}</strong><br><small class="muted">{{ person.email }}{% if not person.is_active %} · {{ t('ui.inactive') }}{% endif %}</small></td>
+<td>{{ person.email }}</td><td><form method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign"><input type="hidden" name="staff_id" value="{{ person.id }}"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
+<select name="access_role" aria-label="{{ t('ui.role') }} — {{ person.full_name }}" required>{% if not person.access_role %}<option value="">{{ t('ui.choose_role') }}</option>{% endif %}
+{% for code,label in role_labels.items() %}<option value="{{ code }}" {% if person.access_role == code %}selected{% endif %}>{{ t('role.' ~ code) }}</option>{% endfor %}</select><button>{{ t('ui.save_role') }}</button></form></td></tr>{% endfor %}</tbody></table></section>
+<div class="form-layout" id="add-staff"><section class="card"><h2>{{ t('ui.add_staff') }}</h2><p class="field-hint">{{ t('ui.required') }}</p><form method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
+<label for="full_name">{{ t('ui.full_name') }} *</label><input id="full_name" name="full_name" maxlength="200" autocomplete="name" required>
+<label for="email">{{ t('ui.staff_email') }} *</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
+<label for="username">{{ t('ui.username') }} *</label><input id="username" name="username" maxlength="128" autocomplete="off" required>
+<label for="password">{{ t('ui.password') }} *</label><input id="password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+<label for="access_role">{{ t('ui.role') }} *</label><select id="access_role" name="access_role" required><option value="" selected>{{ t('ui.choose_role') }}</option>{% for code,label in role_labels.items() %}<option value="{{ code }}">{{ t('role.' ~ code) }}</option>{% endfor %}</select>
+<div class="form-actions" style="margin-top:24px"><button>{{ t('ui.create_staff') }}</button></div></form></section>
+<aside class="form-help"><h2>{{ t('ui.staff_help') }}</h2><ul><li>{{ t('ui.owner_help') }}</li><li>{{ t('ui.attendance_help') }}</li><li>{{ t('ui.billing_help') }}</li></ul><p>{{ t('ui.center_help', center=g.staff.center_name) }}</p></aside></div>{% endblock %}

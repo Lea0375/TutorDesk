@@ -157,9 +157,23 @@ def family_billing(identity):
 
 @bp.get('/classes')
 def classes():
-    # `now` only decides which sessions are shown first ("upcoming"); nothing is filtered out.
-    from datetime import datetime,timezone
-    return render_template('center_classes.html',sessions=g.center_data.availability(),now=datetime.now(timezone.utc))
+    from datetime import datetime, timezone
+    query = request.args.get('q', '').strip()[:200]
+    try:
+        page = max(1, int(request.args.get('page', '1')))
+    except ValueError:
+        abort(400)
+    sessions = g.center_data.availability()
+    groups = {}
+    for item in sessions:
+        if query.casefold() in item['class_name'].casefold():
+            groups.setdefault(str(item.get('class_id', item['class_name'])), []).append(item)
+    ordered = sorted(groups.values(), key=lambda rows: rows[0]['class_name'].casefold())
+    pages = max(1, (len(ordered) + 5) // 6)
+    page = min(page, pages)
+    shown = [item for rows in ordered[(page-1)*6:page*6] for item in rows]
+    return render_template('center_classes.html', sessions=shown, now=datetime.now(timezone.utc),
+                           page=page, pages=pages, query=query)
 
 
 @bp.get('/classes/live-places')
@@ -217,3 +231,24 @@ def init_center_routes(app):
     app.jinja_env.globals['day_names']=('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')
     app.json=ExactJSONProvider(app)
     app.register_blueprint(bp)
+
+
+@bp.get('/classes/<uuid:identity>/sessions')
+def class_sessions(identity):
+    from datetime import datetime, timezone
+    rows = [item for item in g.center_data.availability() if str(item.get('class_id')) == str(identity)]
+    if not rows:
+        abort(404)
+    upcoming = request.args.get('period', 'upcoming') != 'all'
+    name = rows[0]['class_name']
+    if upcoming:
+        rows = [item for item in rows if item['starts_at'] >= datetime.now(timezone.utc)]
+    rows.sort(key=lambda item: item['starts_at'])
+    try:
+        page = max(1, int(request.args.get('page', '1')))
+    except ValueError:
+        abort(400)
+    pages = max(1, (len(rows)+11)//12)
+    page = min(page, pages)
+    return render_template('class_sessions.html', item=dict(id=identity,name=name),
+        rows=rows[(page-1)*12:page*12],total=len(rows),page=page,pages=pages,upcoming=upcoming)

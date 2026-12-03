@@ -1,12 +1,5 @@
-{% extends 'auth_base.html' %}{% block title %}{{ t('portal.title') }} · TutorDesk{% endblock %}
-{% block content %}{% include '_family_styles.html' %}<div class="fam">
-<h1>{{ t('portal.welcome', name=family.parent_name) }}</h1>
-<p class="muted">{{ t('portal.intro') }}</p>
-{% if logout_url %}<form method="post" action="{{ logout_url }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>{{ t('nav.sign_out') }}</button></form>{% endif %}
-{% if not children %}<section class="card" data-empty><p>{{ t('portal.empty') }}</p></section>
-{% else %}{% for child in children %}<section class="card" data-child="{{ child.id }}">
-<h2>{{ child.first_name }} {{ child.last_name }}</h2>
-{% with classes=child.classes %}{% include '_family_classes.html' %}{% endwith %}
-<p><a href="{{ url_for('family_portal.child', student_id=child.id) }}">{{ t('portal.view_child') }}</a></p>
-</section>{% endfor %}{% endif %}
-</div>{% endblock %}
+{% extends 'auth_base.html' %}{% block title %}{{ t('access.family_portal') }} · TutorDesk{% endblock %}{% block content %}
+<div class="workspace-hero family-hero"><p class="page-kicker">{{ t('portal.title') }} · {{ family.center_name|default(t('access.family_portal')) }}</p><h1>{{ t('portal.welcome',name=(family.parent_name.split() or [''])[0]) }}</h1><p class="muted">{{ t('access.family_note') }}</p></div>
+<section class="metric-strip family-metrics"><div><span>{{ t('access.children') }}</span><strong>{{ children|length }}</strong></div><div><span>{{ t('access.booked') }}</span><strong>{{ children|sum(attribute='classes',start=[])|length }}</strong></div></section>
+<h2>{{ t('access.schedule') }}</h2><div class="family-children-grid">{% for child in children %}<section class="card child-card" data-child="{{ child.id }}"><div class="child-heading"><span class="child-avatar" aria-hidden="true">{{ child.first_name[:1] }}</span><div><h2>{{ child.first_name }} {{ child.last_name }}</h2><span class="muted">{{ child.classes|length }} {{ t('nav.classes') }}</span></div></div>{% with classes=child.classes %}{% include '_family_classes.html' %}{% endwith %}<a class="btn light" href="{{ url_for('family_portal.child',student_id=child.id) }}">{{ t('portal.view_child') }}</a></section>{% else %}<section class="card empty-state" data-empty><h2>{{ t('portal.empty') }}</h2><p>{{ t('access.no_access_hint') }}</p></section>{% endfor %}</div><aside class="workflow-note"><h2>{{ t('access.family_portal') }}</h2><p>{{ t('access.family_help') }}</p></aside>
+{% if logout_url %}<form method="post" action="{{ logout_url }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>{{ t('nav.sign_out') }}</button></form>{% endif %}{% endblock %}

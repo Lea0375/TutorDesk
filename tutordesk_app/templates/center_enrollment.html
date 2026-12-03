@@ -1,16 +1,24 @@
-{% extends 'auth_base.html' %}{% block content %}<h1>Enroll a student</h1><p>{{ g.staff.center_name }}</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}<section class="card"><form method="post" data-save-kind="enrollment" data-save-scope="{{ g.staff.center_id }}:{{ g.staff.id }}">
-<input type="hidden" name="submission_id" value="{{ submission_id }}">
-{% include '_save_recovery.html' %}
-<input type="hidden" name="csrf" value="{{ csrf_token() }}">
-{% for key,label in [('first_name','Student first name'),('last_name','Student last name'),('parent_name','Parent name')] %}
-<label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ values.get(key,'') }}" required>{% endfor %}
-<p>Parent phone or email is required.</p>
-{% for key,label in [('phone','Parent phone'),('email','Parent email')] %}<label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ values.get(key,'') }}">{% endfor %}
-<label for="occurrence_id">Class, schedule and first session</label><select id="occurrence_id" name="occurrence_id" required><option value="">Choose a session</option>
-{% for item in sessions if item.status == 'scheduled' %}<option value="{{ item.occurrence_id }}" {% if values.get('occurrence_id') == item.occurrence_id|string %}selected{% endif %} {% if item.available_places <= 0 %}disabled{% endif %}>
-{{ item.class_name }} · {{ day_names[item.weekday] }} {{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }} · {{ item.starts_at|center_time(item.timezone) }} · {{ item.available_places }} places</option>{% endfor %}</select>
-<label for="tuition_amount">Agreed tuition</label><input id="tuition_amount" name="tuition_amount" inputmode="decimal" value="{{ values.get('tuition_amount','') }}" required>
-<label for="currency">Currency</label><select id="currency" name="currency">{% for code in ['USD','LBP'] %}<option {% if values.get('currency') == code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select>
-<label for="language">Preferred family language</label><select id="language" name="language">{% for code,label in [('en','English'),('fr','French'),('ar','Arabic')] %}<option value="{{ code }}" {% if values.get('language') == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<button>Confirm enrollment</button></form></section>{% endblock %}
+{% extends 'auth_base.html' %}{% block title %}{{ t('nav.enrollment') }} · TutorDesk{% endblock %}{% block content %}
+<div class="page-head"><div><p class="page-kicker">{{ t('ui.section_learning') }}</p><h1>{{ t('home.enroll') }}</h1><p class="muted">{{ t('ui.enroll_intro') }}</p></div></div>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="form-layout"><section class="card"><p class="field-hint">{{ t('ui.required') }}</p>
+<form method="post" data-save-kind="enrollment" data-save-scope="{{ g.staff.center_id }}:{{ g.staff.id }}">
+<input type="hidden" name="submission_id" value="{{ submission_id }}">{% include '_save_recovery.html' %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<fieldset class="form-section"><legend>{{ t('ui.student') }}</legend><div class="form-grid">
+{% for key,label in [('first_name','ui.first_name'),('last_name','ui.last_name')] %}<div><label for="{{ key }}">{{ t(label) }} *</label><input id="{{ key }}" name="{{ key }}" value="{{ values.get(key,'') }}" maxlength="200" required></div>{% endfor %}</div></fieldset>
+<fieldset class="form-section"><legend>{{ t('ui.parent') }}</legend>
+<label for="parent_name">{{ t('ui.parent_name') }} *</label><input id="parent_name" name="parent_name" value="{{ values.get('parent_name','') }}" maxlength="200" required>
+<p class="field-hint" id="contact-hint">{{ t('ui.contact_hint') }}</p><div class="form-grid">
+<div><label for="phone">{{ t('ui.phone') }}</label><input id="phone" name="phone" type="tel" dir="ltr" value="{{ values.get('phone','') }}" aria-describedby="contact-hint"></div>
+<div><label for="email">{{ t('ui.email') }}</label><input id="email" name="email" type="email" dir="ltr" value="{{ values.get('email','') }}" aria-describedby="contact-hint"></div></div>
+<label for="language">{{ t('ui.family_language') }}</label><select id="language" name="language">{% for code in ['en','fr','ar'] %}<option value="{{ code }}" {% if values.get('language') == code %}selected{% endif %}>{{ t('language.' ~ code) }}</option>{% endfor %}</select></fieldset>
+<fieldset class="form-section"><legend>{{ t('ui.booking') }}</legend>
+<div data-session-filters hidden><div class="form-grid"><div><label for="class-filter">{{ t('ui.class_filter') }}</label><select id="class-filter"><option value="">{{ t('ui.all_classes') }}</option></select></div><div class="upcoming-control"><label><input type="checkbox" id="upcoming-filter" checked> {{ t('ui.upcoming_only') }}</label></div></div><p class="field-hint">{{ t('ui.session_help') }}</p></div>
+<label for="occurrence_id">{{ t('ui.session') }} *</label><select id="occurrence_id" name="occurrence_id" required><option value="">{{ t('ui.choose_session') }}</option>
+{% for item in sessions if item.status == 'scheduled' %}<option value="{{ item.occurrence_id }}" data-class="{{ item.class_id|default(item.class_name) }}" data-class-name="{{ item.class_name }}" data-start="{{ item.starts_at.isoformat() }}" {% if values.get('occurrence_id') == item.occurrence_id|string %}selected{% endif %} {% if item.available_places <= 0 %}disabled{% endif %}>
+{{ item.class_name }} · {{ t(('day.sunday','day.monday','day.tuesday','day.wednesday','day.thursday','day.friday','day.saturday')[item.weekday]) }} {{ item.start_time.strftime('%H:%M') }}–{{ item.end_time.strftime('%H:%M') }} · {{ item.starts_at|center_time(item.timezone) }} · {{ t('places.available', count=item.available_places) }}</option>{% endfor %}</select>
+<p class="field-hint" data-session-empty hidden>{{ t('ui.no_sessions') }}</p><div class="form-grid"><div><label for="tuition_amount">{{ t('ui.tuition') }} *</label><input id="tuition_amount" name="tuition_amount" inputmode="decimal" value="{{ values.get('tuition_amount','') }}" required></div>
+<div><label for="currency">{{ t('ui.currency') }}</label><select id="currency" name="currency">{% for code in ['USD','LBP'] %}<option {% if values.get('currency') == code %}selected{% endif %}>{{ code }}</option>{% endfor %}</select></div></div></fieldset>
+<div class="form-actions"><button>{{ t('ui.confirm_enrollment') }}</button><a class="btn light" href="{{ url_for('auth.workspace') }}">{{ t('ui.cancel') }}</a></div>
+</form></section><aside class="form-help"><h2>{{ t('ui.enroll_help') }}</h2><p>{{ t('ui.enroll_help_text') }}</p><p>{{ t('ui.no_conversion') }}</p><a href="{{ url_for('center.classes') }}">{{ t('home.places') }}</a></aside></div>
+{% endblock %}

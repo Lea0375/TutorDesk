@@ -1,6 +1,5 @@
-{% extends 'auth_base.html' %}{% block title %}Makeups · TutorDesk{% endblock %}{% block content %}
-<h1>Makeup lessons</h1><p class="muted">Choose a recorded absence to book a compatible lesson.</p>
-<div class="card scroll"><table><thead><tr><th>Student</th><th>Missed class</th><th>Lesson</th><th>Makeup</th><th></th></tr></thead><tbody>
-{% for a in absences %}<tr><td>{{ a.first_name }} {{ a.last_name }}</td><td>{{ a.class_name }}</td><td>{{ a.starts_at }}</td><td>{{ a.makeup_status or 'Makeup pending' }}</td><td><a href="{{ url_for('center.makeup_booking', identity=a.id) }}">Open</a></td></tr>
-{% else %}<tr><td colspan="5">No recorded absences yet. Mark attendance as Absent first.</td></tr>{% endfor %}
-</tbody></table></div>{% endblock %}
+{% extends 'auth_base.html' %}{% block title %}{{ t('nav.makeups') }} · TutorDesk{% endblock %}{% block content %}
+<p class="page-kicker">{{ t('ui.section_learning') }}</p><h1>{{ t('ui.makeups_title') }}</h1><p class="muted">{{ t('ui.makeups_intro') }}</p>
+{% if absences %}<div class="card scroll"><table><thead><tr><th>{{ t('ui.student') }}</th><th>{{ t('ui.missed_class') }}</th><th>{{ t('ui.lesson') }}</th><th>{{ t('ui.makeup') }}</th><th></th></tr></thead><tbody>
+{% for a in absences %}<tr><td>{{ a.first_name }} {{ a.last_name }}</td><td>{{ a.class_name }}</td><td>{{ a.starts_at }}</td><td>{{ a.makeup_status or t('ui.pending') }}</td><td><a href="{{ url_for('center.makeup_booking', identity=a.id) }}">{{ t('ui.open') }}</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<section class="card empty-state"><span class="empty-icon" aria-hidden="true">↻</span><h2>{{ t('ui.no_absences') }}</h2><p class="muted">{{ t('ui.no_absences_hint') }}</p><a class="btn light" href="{{ url_for('center.classes') }}">{{ t('nav.classes') }}</a></section>{% endif %}{% endblock %}

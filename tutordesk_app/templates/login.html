@@ -1,7 +1,5 @@
-{% extends 'auth_base.html' %}{% block title %}Staff sign-in · TutorDesk{% endblock %}
-{% block content %}<section class="card narrow"><h1>Staff sign-in</h1><p class="muted">Open your center workspace.</p>
+{% extends 'auth_base.html' %}{% block title %}{{ t('ui.signin') }} · TutorDesk{% endblock %}{% block content %}
+<div class="access-layout"><aside class="access-story"><p class="page-kicker">TutorDesk</p><h1>{{ t('ui.signin_side') }}</h1><p>{{ t('ui.signin_side_text') }}</p><div class="story-orbit" aria-hidden="true"><div class="orbit-center">TD</div><span class="orbit-chip orbit-a">{{ t('nav.classes') }}</span><span class="orbit-chip orbit-b">{{ t('nav.families') }}</span><span class="orbit-chip orbit-c">{{ t('nav.workspace') }}</span><span class="orbit-chip orbit-d">{{ t('nav.billing') }}</span></div></aside>
+<section class="card access-card"><p class="page-kicker">{{ t('access.team_access') }}</p><h2>{{ t('ui.signin') }}</h2><p class="muted">{{ t('ui.signin_intro') }}</p>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="128" required>
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
-<button>Sign in</button></form></section><p><a href="{{ url_for('family_auth.login') }}">{{ t('family_access.title') }}</a></p>{% endblock %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><label for="username">{{ t('ui.signin_user') }}</label><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="128" required><label for="password">{{ t('ui.signin_password') }}</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required><button class="wide-button">{{ t('ui.signin_submit') }}</button></form><p class="field-hint">{{ t('ui.signin_help') }}</p><p class="access-footnote"><a href="{{ url_for('family_auth.login') }}">{{ t('family_access.title') }}</a></p></section></div>{% endblock %}
