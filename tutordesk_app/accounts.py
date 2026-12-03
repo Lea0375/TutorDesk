@@ -137,8 +137,11 @@ def family_access(identity):
     from .management_routes import store as management
     family_record=management().record('families',identity)
     if request.form.get('active')=='1' and family_record and family_record.get('archived_at'):abort(409,description='Restore the family first.')
-    accounts().family_access(g.staff,identity,request.form.get('active')=='1')
-    flash('Family account access updated.')
+    try:
+        accounts().family_access(g.staff,identity,request.form.get('active')=='1')
+        flash('Family account access updated.')
+    except ValueError as exc:
+        flash(str(exc),'error')
     return redirect(url_for('center.family_profile',identity=identity))
 
 @bp.route('/accounts/staff/new',methods=['GET','POST'])
