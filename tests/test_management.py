@@ -177,3 +177,23 @@ def test_new_record_pages_require_owner_and_csrf_before_using_database():
     assert client.post('/manage/families/new',data={'parent_name':'Forged'}).status_code==403
     assert client.get('/account/access').status_code==200
     assert b'Manage staff' in client.get('/account/access').data
+
+
+def test_existing_child_enrollment_preserves_family_student_and_submission(context):
+    from datetime import datetime,timedelta,timezone
+    url,_,_,actor=context;data=ManagementStore(url,actor['center_id'])
+    family,child,klass,lesson,submission=[uuid4() for _ in range(5)]
+    data.create_family(family,dict(parent_name='Existing Parent',phone='71123456',preferred_language='en'))
+    data.create_student(family,child,dict(first_name='Existing',last_name='Child'))
+    with psycopg.connect(url) as conn:
+        conn.execute("INSERT INTO classes(id,center_id,name,max_enrollment,weekday,start_time,end_time,start_date) VALUES(%s,%s,'Existing child class',1,1,'10:00','11:00','2026-01-01')",(klass,actor['center_id']))
+        starts=datetime.now(timezone.utc)+timedelta(days=2)
+        conn.execute('INSERT INTO class_occurrences(id,center_id,class_id,starts_at,ends_at) VALUES(%s,%s,%s,%s,%s)',(lesson,actor['center_id'],klass,starts,starts+timedelta(hours=1)))
+        before=conn.execute('SELECT (SELECT count(*) FROM families),(SELECT count(*) FROM students)').fetchone()
+    values=dict(submission_id=str(submission),occurrence_id=str(lesson),tuition_amount='100',currency='USD',language='en')
+    enrollment=data.enroll_existing(child,values)
+    assert data.enroll_existing(child,values)==enrollment
+    with psycopg.connect(url) as conn:
+        assert conn.execute('SELECT (SELECT count(*) FROM families),(SELECT count(*) FROM students)').fetchone()==before
+        assert conn.execute('SELECT student_id FROM enrollments WHERE id=%s',(enrollment,)).fetchone()[0]==child
+    with pytest.raises(ValueError):ManagementStore(url,CENTERS[1]).enroll_existing(child,dict(values,submission_id=str(uuid4())))

@@ -125,3 +125,24 @@ def create_student(identity):
         except ValueError as exc:error=str(exc)
         except psycopg.IntegrityError:error='The child could not be added. Check the family and try again.'
     return render_template('record_create.html',kind='student',family=family,values=values,submission_id=submission,error=error),422 if error else 200
+
+@bp.route('/manage/students/<uuid:identity>/enroll',methods=['GET','POST'])
+def enroll_existing(identity):
+    require_roles('owner_manager')
+    from uuid import uuid4
+    from .enrollment_inputs import FormError
+    item=store().record('students',identity)
+    if not item:abort(404)
+    family=store().record('families',item['family_id'])
+    if not family:abort(404)
+    values=request.form.to_dict() if request.method=='POST' else {'language':family.get('preferred_language') or ''}
+    submission=values.get('submission_id') or str(uuid4())
+    error=None
+    if request.method=='POST':
+        try:
+            enrollment=store().enroll_existing(identity,values)
+            return redirect(url_for('center.enrollment_receipt',identity=enrollment))
+        except (ValueError,FormError) as exc:error=str(exc)
+        except psycopg.IntegrityError:error='Enrollment was not confirmed. Check available places, existing enrollment and archived records.'
+    return render_template('existing_enrollment.html',item=item,family=family,values=values,submission_id=submission,
+        sessions=g.center_data.availability(),error=error),422 if error else 200
