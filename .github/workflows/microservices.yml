@@ -36,6 +36,8 @@ jobs:
         run: docker compose -f compose.microservices.yaml --profile setup run --rm seed
       - name: Verify both centers and both account types over HTTP
         run: docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py
+      - name: Verify owner switching, edits, safe deletion and private parent setup
+        run: docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_management.py --allow-ci-mutations
       - name: TD-33 exact six-step specification scenario
         run: docker compose -f compose.microservices.yaml exec -T web python scripts/spec_scenario.py --allow-demo-scenario
       - name: Restart the services without losing accounts or bookings
@@ -53,6 +55,8 @@ jobs:
         run: kind load docker-image --name tutordesk-test tutordesk-web:demo tutordesk-academic:demo tutordesk-billing:demo tutordesk-documents:demo tutordesk-identity:demo
       - name: Deploy persistent databases and verify the Kubernetes demo
         run: python scripts/deploy_k8s_demo.py --apply
+      - name: Verify owner management and private setup on Kubernetes
+        run: kubectl -n tutordesk-demo exec deployment/web -- python scripts/smoke_management.py --allow-ci-mutations
       - name: TD-33 specification scenario on Kubernetes
         run: kubectl -n tutordesk-demo exec deployment/web -- python scripts/spec_scenario.py --allow-demo-scenario
       - name: Verify Kubernetes pod replacement preserves data

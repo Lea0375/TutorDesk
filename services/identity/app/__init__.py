@@ -14,6 +14,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .database import connect
 from .domain.auth_store import StaffRepository, ROLES
 from .domain.family_auth import FamilyAuthRepository
+from .domain.account_store import AccountStore
 from .wire import pack, unpack
 
 USERNAME=re.compile(r'^[a-z0-9][a-z0-9._@+\-]{2,127}$')
@@ -99,7 +100,9 @@ def create_app(database_url=None,jwt_secret=None):
     @website
     def owner(operation):
         body=request.get_json(silent=True) or {}
-        actor=staff.resolve(body.get('session',''))
+        try:
+            actor=AccountStore(app.config['DATABASE_URL']).context(staff.resolve(body.get('session','')),body.get('active_staff_id'))
+        except PermissionError:return {'code':'forbidden'},403
         if not actor:return {'code':'forbidden'},403
         if actor['access_role']!='owner_manager':return {'code':'forbidden'},403
         try:
@@ -134,7 +137,49 @@ def create_app(database_url=None,jwt_secret=None):
             return {'result':pack(result)}
         except PermissionError:return {'code':'forbidden'},403
         except LookupError:return {'code':'not_found'},404
-        except (ValueError,TypeError,KeyError,IndexError):return {'code':'invalid'},422
+        except ValueError as exc:return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError,KeyError,IndexError):return {'code':'invalid'},422
+        except psycopg.IntegrityError:return {'code':'integrity'},422
+
+
+    @app.post('/v1/accounts/<operation>')
+    @website
+    def account_operations(operation):
+        body=request.get_json(silent=True) or {}
+        args=unpack(body.get('args',[]))
+        data=AccountStore(app.config['DATABASE_URL'])
+        try:
+            if operation=='redeem':
+                result=data.redeem(*args)
+            else:
+                kind=body.get('kind','staff')
+                if kind not in ('staff','family'):raise ValueError
+                principal=(staff if kind=='staff' else family).resolve(body.get('session',''))
+                if not principal:raise PermissionError
+                if operation=='change_password':
+                    result=data.change_password(kind,principal,*args)
+                elif kind!='staff':raise PermissionError
+                elif operation=='context':result=data.context(principal,*args)
+                elif operation=='centers':result=data.centers(principal)
+                elif operation=='create_center':result=data.create_center(principal,*args)
+                elif operation in ('issue_setup','save_staff','family_access','login_name'):
+                    actor=data.context(principal,body.get('active_staff_id'))
+                    if actor['access_role']!='owner_manager':raise PermissionError
+                    if operation=='issue_setup' and args[0]=='family':
+                        from .academic import family_profile
+                        record=family_profile(actor,UUID(str(args[1])),app.config['JWT_SECRET'])
+                        if not record:raise LookupError
+                        with connect(app.config['DATABASE_URL']) as conn:
+                            conn.execute('INSERT INTO family_directory(id,center_id,parent_name) VALUES(%s,%s,%s) ON CONFLICT(id) DO UPDATE SET parent_name=excluded.parent_name WHERE family_directory.center_id=excluded.center_id',(args[1],actor['center_id'],record['family']['parent_name']))
+                    if operation=='issue_setup':result=data.issue_setup(actor,args[0],*args[1:])
+                    elif operation=='login_name':result=data.login_name(args[0],actor,*args[1:])
+                    else:result=getattr(data,operation)(actor,*args)
+                else:return {'code':'not_found'},404
+            return {'result':pack(result)}
+        except PermissionError:return {'code':'forbidden'},403
+        except LookupError:return {'code':'not_found'},404
+        except ValueError as exc:return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError,KeyError,IndexError):return {'code':'invalid'},422
         except psycopg.IntegrityError:return {'code':'integrity'},422
 
     return app

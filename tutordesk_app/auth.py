@@ -41,6 +41,14 @@ def load_staff():
     if isinstance(token,str) and len(token) <= 128:
         try:
             g.staff = repo().resolve(token)
+            g.principal = g.staff
+            if g.staff and session.get('active_staff_id'):
+                from .accounts import accounts
+                try:
+                    g.staff = accounts().context(g.staff, session['active_staff_id'])
+                except PermissionError:
+                    session.pop('active_staff_id', None)
+                    g.staff = g.principal
         except psycopg.Error:
             abort(503)
         if g.staff is None:

@@ -95,7 +95,7 @@ class CenterRepository:
                 JOIN class_occurrences o ON o.center_id=a.center_id AND o.id=a.occurrence_id
                 JOIN classes c ON c.center_id=o.center_id AND c.id=o.class_id
                 JOIN center_settings ctr ON ctr.id=a.center_id
-                WHERE a.center_id=%s ORDER BY a.starts_at,a.occurrence_id''',(self.center_id,self.center_id)).fetchall()
+                WHERE a.center_id=%s AND c.archived_at IS NULL ORDER BY a.starts_at,a.occurrence_id''',(self.center_id,self.center_id)).fetchall()
 
     def enroll(self, fields):
         # The target lookup and the SQL function independently enforce the same center.

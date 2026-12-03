@@ -35,7 +35,7 @@ class FamilyAuthRepository:
                 FROM family_sessions s JOIN family_accounts a ON a.center_id=s.center_id AND a.id=s.account_id
                 JOIN families f ON f.center_id=a.center_id AND f.id=a.family_id
                 JOIN centers c ON c.id=a.center_id
-                WHERE s.token_hash=%s AND s.expires_at>now() AND a.is_active AND a.auth_version=s.auth_version''',
+                WHERE s.token_hash=%s AND s.expires_at>now() AND a.is_active AND a.auth_version=s.auth_version AND f.archived_at IS NULL''',
                 (token_digest(token),)).fetchone()
 
     def revoke(self, token):

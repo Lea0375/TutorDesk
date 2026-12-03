@@ -47,7 +47,7 @@ def main():
         [('centers','center_settings')]+[(t,t) for t in ('families','students','classes','class_occurrences','enrollments','attendance','makeups')],
         'center_settings')
     transfer(source,os.environ['IDENTITY_DATABASE_URL'],
-        [(t,t) for t in ('centers','staff','staff_credentials')],'centers')
+        [(t,t) for t in ('centers','staff','staff_credentials','owner_center_access')],'centers')
     with psycopg.connect(source,row_factory=dict_row) as src,psycopg.connect(os.environ['IDENTITY_DATABASE_URL']) as dst:
         for row in src.execute('SELECT id,center_id,parent_name FROM families'):
             dst.execute('INSERT INTO family_directory(id,center_id,parent_name) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',

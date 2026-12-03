@@ -21,12 +21,14 @@ from .domain.overdue_routes import OverdueNames
 from .domain.notice_store import NoticeStore
 from .domain.statement_store import StatementStore
 from .domain.directory import Directory
+from .domain.management_store import ManagementStore
 
 READ = ('owner', 'manager', 'attendance', 'billing')
 TEACH = ('owner', 'manager', 'attendance')
 MONEY = ('owner', 'manager', 'billing')
 # No client-selected Python method, database connection, or SQL is ever dispatched.
 OPERATIONS = {
+ 'management': (ManagementStore, {m: ('owner','manager') for m in ('records','record','lifecycle','save_student','save_class','enrollments','set_enrollment','makeups','cancel_makeup','ensure_center')}),
  'center': (CenterRepository, {
      'availability': READ, 'list_records': READ, 'get_record': READ, 'search_records': READ,
      'update_record': ('owner','manager'), 'enroll': TEACH, 'enrollment_receipt': TEACH}),
@@ -112,7 +114,9 @@ def create_app(database_url=None, jwt_secret=None):
             return {'code':'roster','message':str(exc)},422
         except LookupError:
             return {'code':'not_found'},404
-        except (ValueError, TypeError, KeyError):
+        except ValueError as exc:
+            return {'code':'validation','message':str(exc)[:300]},422
+        except (TypeError, KeyError):
             return {'code':'invalid'},422
         except psycopg.errors.NoDataFound:
             return {'code':'not_found'},404

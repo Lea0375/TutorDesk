@@ -60,6 +60,7 @@ def call(service,path,body,actor=None):
     if status==503 or status>=500:raise psycopg.OperationalError('Service unavailable')
     if status in (401,403):raise PermissionError
     if status==404:raise LookupError
+    if code=='validation':raise ValueError(str(answer.get('message') or 'Check the submitted details.')[:300])
     if code=='class_form':
         from .class_store import ClassFormError
         raise ClassFormError(answer['fields'])
@@ -95,7 +96,7 @@ class IdentityRepository:
     def resolve(self,token):return call('IDENTITY',f'/v1/{self.kind}/resolve',{'token':token})
     def revoke(self,token):return call('IDENTITY',f'/v1/{self.kind}/revoke',{'token':token})
     def owner(self,operation,*args):
-        return call('IDENTITY','/v1/owner/'+operation,{'session':session.get('auth_token',''),'args':args})
+        return call('IDENTITY','/v1/owner/'+operation,{'session':session.get('auth_token',''),'active_staff_id':session.get('active_staff_id'),'args':args})
     def list_staff(self,center):return self.owner('list_staff')
     def create_staff(self,actor,details):return self.owner('create_staff',details)
     def assign_role(self,actor,target,role):return self.owner('assign_role',target,role)
@@ -112,7 +113,7 @@ def configure_services(app):
                  'FAMILY_STORE_FACTORY':'families','ATTENDANCE_STORE_FACTORY':'attendance',
                  'MAKEUP_STORE_FACTORY':'makeups','RECOVERY_STORE_FACTORY':'recovery',
                  'FAMILY_PORTAL_STORE_FACTORY':'portal','PLAN_ENROLLMENTS_FACTORY':'plans',
-                 'OVERDUE_NAMES_FACTORY':'names'}
+                 'OVERDUE_NAMES_FACTORY':'names','MANAGEMENT_STORE_FACTORY':'management'}
         for key,resource in mapping.items():app.config.setdefault(key,academic_factory(resource))
     if app.config.get('IDENTITY_URL') or os.environ.get('IDENTITY_URL'):
         app.config.setdefault('AUTH_REPOSITORY',IdentityRepository('staff'))

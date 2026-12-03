@@ -22,7 +22,7 @@ class FamilyStore:
             return conn.execute('''SELECT f.id,f.parent_name,f.phone,f.email,f.preferred_language::text AS preferred_language,
                     count(s.id) AS children
                 FROM families f LEFT JOIN students s ON s.center_id=f.center_id AND s.family_id=f.id
-                WHERE f.center_id=%s
+                WHERE f.center_id=%s AND f.archived_at IS NULL
                 GROUP BY f.id,f.parent_name,f.phone,f.email,f.preferred_language
                 ORDER BY lower(f.parent_name),f.id''', (self.center_id,)).fetchall()
 
