@@ -96,7 +96,7 @@ class ClassStore:
                     c.start_date, c.end_date, count(o.id) AS sessions
                 FROM classes c
                 LEFT JOIN class_occurrences o ON o.center_id = c.center_id AND o.class_id = c.id
-                WHERE c.center_id = %s
+                WHERE c.center_id = %s AND c.archived_at IS NULL
                 GROUP BY c.id
                 ORDER BY lower(c.name), c.id''', (self.center_id,)).fetchall()
 

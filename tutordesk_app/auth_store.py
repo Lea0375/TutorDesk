@@ -38,7 +38,7 @@ class StaffRepository:
     def resolve(self, token):
         with self.connect() as conn:
             return conn.execute('''SELECT st.id,st.center_id,st.full_name,st.email,st.access_role,
-                       st.auth_version,ce.name AS center_name
+                       st.auth_version,(st.role='owner') AS is_center_owner,ce.name AS center_name
                 FROM staff_sessions se
                 JOIN staff st ON st.center_id=se.center_id AND st.id=se.staff_id
                 JOIN centers ce ON ce.id=st.center_id

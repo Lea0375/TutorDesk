@@ -36,6 +36,8 @@ jobs:
         run: docker compose -f compose.microservices.yaml --profile setup run --rm seed
       - name: Verify both centers and both account types over HTTP
         run: docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_microservices.py
+      - name: Verify owner switching, edits, safe deletion and private parent setup
+        run: docker compose -f compose.microservices.yaml exec -T web python scripts/smoke_management.py --allow-ci-mutations
       - name: TD-33 exact six-step specification scenario
         run: docker compose -f compose.microservices.yaml exec -T web python scripts/spec_scenario.py --allow-demo-scenario
       - name: Restart the services without losing accounts or bookings

@@ -1,9 +1,1 @@
-{% extends 'auth_base.html' %}{% block title %}{{ t('family_access.manage') }} · TutorDesk{% endblock %}
-{% block content %}<section class="card" style="max-width:640px;margin:2rem auto">
-<a href="{{ url_for('center.family_profile',identity=family.id) }}">{{ t('family.back') }}</a>
-<h1>{{ t('family_access.manage') }}</h1><p>{{ family.parent_name }} · {{ g.staff.center_name }}</p>
-<p>{{ t('family_access.provision_help') }}</p>{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
-<p><label>{{ t('family_access.username') }}<input name="username" required minlength="3" maxlength="128" autocomplete="off"></label></p>
-<p><label>{{ t('family_access.password') }}<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label></p>
-<button>{{ t('family_access.save') }}</button></form></section>{% endblock %}
+{% extends 'auth_base.html' %}{% block content %}<p class="page-kicker">{{ t('access.family_access') }}</p><h1>{{ family.parent_name }}</h1><section class="card"><h2>Let the family choose their password</h2><p>Create a private, one-use setup link. Share it directly with the parent. It expires after 24 hours. Existing passwords are never shown.</p><a class="btn" href="{{ url_for('accounts.invite',kind='family',identity=family.id) }}">Create or reset family access</a></section>{% endblock %}

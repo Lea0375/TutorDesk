@@ -16,7 +16,7 @@ class FamilyPortalStore:
     def children(self):
         with self.connect() as conn:
             return conn.execute('''SELECT id,first_name,last_name FROM students
-                WHERE center_id=%s AND family_id=%s ORDER BY first_name,last_name,id''',
+                WHERE center_id=%s AND family_id=%s AND archived_at IS NULL ORDER BY first_name,last_name,id''',
                 (self.center_id, self.family_id)).fetchall()
 
     def enrollments(self, student_id=None, enrollment_id=None):

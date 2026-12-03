@@ -17,6 +17,7 @@ def init_ui(app):
             elif 'billing' in endpoint: section = 'billing'
             else: section = 'families'
         elif endpoint == 'auth.staff': section = 'staff'
+        if endpoint=='center.manage_records': section='classes' if request.view_args.get('kind')=='classes' else 'families'
         roots = {'workspace': 'auth.workspace', 'classes': 'center.classes',
                  'families': 'center.families', 'enrollment': 'center.enrollment',
                  'attendance': 'center.attendance', 'makeups': 'center.makeups', 'billing': 'center.billing', 'staff': 'auth.staff'}

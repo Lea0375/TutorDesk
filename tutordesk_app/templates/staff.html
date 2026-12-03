@@ -3,16 +3,8 @@
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <section class="card scroll"><h2>{{ t('ui.staff_roles') }}</h2><table><thead><tr><th>{{ t('ui.staff_member') }}</th><th>{{ t('access.email') }}</th><th>{{ t('ui.role') }}</th></tr></thead><tbody>
 {% for person in people %}<tr><td><strong>{{ person.full_name }}</strong><br><small class="muted">{{ person.email }}{% if not person.is_active %} · {{ t('ui.inactive') }}{% endif %}</small></td>
-<td>{{ person.email }}</td><td><form method="post">
+<td>{{ person.email }}<br><a href="{{ url_for('accounts.edit_staff',identity=person.id) }}">Edit / deactivate</a> · <a href="{{ url_for('accounts.invite',kind='staff',identity=person.id) }}">Setup / reset password</a></td><td><form method="post">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="assign"><input type="hidden" name="staff_id" value="{{ person.id }}"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
 <select name="access_role" aria-label="{{ t('ui.role') }} — {{ person.full_name }}" required>{% if not person.access_role %}<option value="">{{ t('ui.choose_role') }}</option>{% endif %}
 {% for code,label in role_labels.items() %}<option value="{{ code }}" {% if person.access_role == code %}selected{% endif %}>{{ t('role.' ~ code) }}</option>{% endfor %}</select><button>{{ t('ui.save_role') }}</button></form></td></tr>{% endfor %}</tbody></table></section>
-<div class="form-layout" id="add-staff"><section class="card"><h2>{{ t('ui.add_staff') }}</h2><p class="field-hint">{{ t('ui.required') }}</p><form method="post">
-<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create"><input type="hidden" name="center_id" value="{{ g.staff.center_id }}">
-<label for="full_name">{{ t('ui.full_name') }} *</label><input id="full_name" name="full_name" maxlength="200" autocomplete="name" required>
-<label for="email">{{ t('ui.staff_email') }} *</label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
-<label for="username">{{ t('ui.username') }} *</label><input id="username" name="username" maxlength="128" autocomplete="off" required>
-<label for="password">{{ t('ui.password') }} *</label><input id="password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
-<label for="access_role">{{ t('ui.role') }} *</label><select id="access_role" name="access_role" required><option value="" selected>{{ t('ui.choose_role') }}</option>{% for code,label in role_labels.items() %}<option value="{{ code }}">{{ t('role.' ~ code) }}</option>{% endfor %}</select>
-<div class="form-actions" style="margin-top:24px"><button>{{ t('ui.create_staff') }}</button></div></form></section>
-<aside class="form-help"><h2>{{ t('ui.staff_help') }}</h2><ul><li>{{ t('ui.owner_help') }}</li><li>{{ t('ui.attendance_help') }}</li><li>{{ t('ui.billing_help') }}</li></ul><p>{{ t('ui.center_help', center=g.staff.center_name) }}</p></aside></div>{% endblock %}
+<section class="card" id="add-staff"><h2>{{ t('ui.add_staff') }}</h2><p>Staff choose their own passwords using a private setup link. Managers cannot view saved passwords.</p><a class="btn" href="{{ url_for('accounts.create_staff') }}">Create staff account</a></section>{% endblock %}

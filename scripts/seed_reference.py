@@ -86,6 +86,9 @@ def seed_main(url,password,today=None):
                         VALUES(%s,%s,%s,%s,'absent') ON CONFLICT(occurrence_id,student_id) DO NOTHING''',
                         (identity(student,'absence'),cid,identity(klass,'occurrence',0),student))
                 seed_plan(conn,cid,enrollment,family,student,currency,amount,data['months'],False)
+        # Explicit fixture ownership: only Maya staff1 in Jounieh can open Beirut.
+        conn.execute('INSERT INTO owner_center_access(center_id,owner_staff_id,target_staff_id) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',
+                     (CENTERS[0],identity(CENTERS[0],'staff',0),identity(CENTERS[1],'staff',0)))
     return reference_counts(url)
 
 

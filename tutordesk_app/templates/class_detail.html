@@ -1,7 +1,7 @@
 {% extends 'auth_base.html' %}{% block title %}{{ item.name }} · {{ t('app.name') }}{% endblock %}
 {% block content %}{% include '_class_styles.html' %}<div class="cls">
 
-<h1>{{ item.name }}</h1>
+{% if g.staff.access_role=='owner_manager' %}<div class="head-actions"><a class="btn light" href="{{ url_for('center.edit_class',identity=item.id) }}">Edit class</a><a class="btn light" href="{{ url_for('center.lifecycle',kind='classes',identity=item.id,action='archive') }}">Archive</a><a class="btn light" href="{{ url_for('center.lifecycle',kind='classes',identity=item.id,action='delete') }}">Delete unused class</a></div>{% endif %}<h1>{{ item.name }}</h1>
 {% if saved == '1' %}<p class="ok" role="status">{{ t('class.saved') }}</p>
 {% elif saved == 'again' %}<p class="ok" role="status">{{ t('class.already_saved') }}</p>{% endif %}
 <section class="card"><h2>{{ t('class.detail_title') }}</h2><dl>

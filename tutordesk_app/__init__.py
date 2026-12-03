@@ -42,6 +42,8 @@ def create_app(test_config=None):
     init_i18n(app)
     from .ui import init_ui
     init_ui(app)
+    from .accounts import bp as accounts_bp
+    app.register_blueprint(accounts_bp)
     from .center_routes import init_center_routes
     from . import family_routes  # noqa: F401  TD-13 pages join the center blueprint
     from . import class_routes  # noqa: F401  TD-6/TD-7 class setup pages join the center blueprint
@@ -50,6 +52,7 @@ def create_app(test_config=None):
     from . import recovery_routes  # TD-17 lost save response reconciliation
     from . import overdue_routes  # noqa: F401  TD-24 overdue list, numbers from the Billing service
     from . import plan_routes  # noqa: F401  TD-11/TD-25 tuition plan page, saved through the Billing service
+    from . import management_routes
     init_center_routes(app)
 
     @app.errorhandler(PermissionError)
