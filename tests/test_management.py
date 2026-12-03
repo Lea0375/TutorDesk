@@ -217,3 +217,19 @@ def test_existing_enrollment_async_response_uses_saved_recovery_contract():
     assert response.status_code==200 and response.json==dict(state='saved',url='/enrollments/'+str(enrollment))
     response=client.post(path,data=dict(csrf=csrf(client,path),tuition_amount='bad'),headers={'X-TD17-Async':'1'})
     assert response.status_code==422 and response.json['state']=='rejected'
+
+
+def test_enable_parent_without_account_explains_setup_instead_of_server_error():
+    staff=MemoryStaff();family=uuid4()
+    class Families:
+        def family_profile(self,key):return {'family':dict(id=key,parent_name='Nadine'),'children':[]}
+    class Records:
+        def record(self,*_):return {'archived_at':None}
+    class Accounts:
+        def family_access(self,*_):raise ValueError('Issue a setup link so the family can create its password first.')
+    app=create_app(dict(TESTING=True,AUTH_REPOSITORY=staff,ACCOUNT_STORE=Accounts(),FAMILY_STORE_FACTORY=lambda *_:Families(),MANAGEMENT_STORE_FACTORY=lambda *_:Records()))
+    client=app.test_client();signin(client,'owner')
+    response=client.post('/accounts/family/'+str(family)+'/access',data=dict(csrf=csrf(client,'/workspace'),active='1'))
+    assert response.status_code==302 and response.location.endswith('/families/'+str(family))
+    page=client.get('/workspace').get_data(as_text=True)
+    assert 'Issue a setup link' in page and 'role="alert"' in page
