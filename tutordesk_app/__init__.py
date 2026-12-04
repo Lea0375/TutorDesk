@@ -1,7 +1,7 @@
 """Flask app factory. Feature modules can be registered here as blueprints."""
 import os
 from datetime import timedelta
-from flask import Flask, g, jsonify, redirect, url_for, render_template
+from flask import Flask, g, jsonify, redirect, url_for, render_template, request
 import psycopg
 
 
@@ -17,9 +17,20 @@ def create_app(test_config=None):
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         SESSION_REFRESH_EACH_REQUEST=False,
         MAX_CONTENT_LENGTH=16384,
+        MAINTENANCE_MODE=os.getenv('TUTORDESK_MAINTENANCE','0') == '1',
     )
     if test_config:
         app.config.update(test_config)
+
+    @app.before_request
+    def maintenance():
+        # Run before auth/session resolution: even GET routes may refresh sessions.
+        if app.config['MAINTENANCE_MODE'] and request.endpoint not in ('static','live','ready'):
+            response=jsonify(error='TutorDesk is temporarily undergoing maintenance. Please try again shortly.')
+            response.status_code=503
+            response.headers['Retry-After']='60'
+            response.headers['Cache-Control']='no-store'
+            return response
 
     from .service_client import configure_services
     configure_services(app)
